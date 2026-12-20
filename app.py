@@ -31,7 +31,7 @@ st.session_state.setdefault("_status", {})
 st.session_state.setdefault("_replies", {})
 
 # ============================================
-# 📚 قاموس الترجمة (عربي / إنجليزي)
+# 📚 قاموس الترجمة
 # ============================================
 T = {
  "sys_name":{"en":"RISK MANAGEMENT SYSTEM","ar":"نظام إدارة المخاطر"},
@@ -42,8 +42,11 @@ T = {
  "role":{"en":"Role","ar":"الصلاحية"},
  "login_btn":{"en":"Login","ar":"دخول"},
  "forgot":{"en":"Forgot password?","ar":"نسيت كلمة المرور؟"},
+ "forgot_msg":{"en":"Please contact the system administrator to reset your password.",
+               "ar":"يرجى التواصل مع مدير النظام لإعادة تعيين كلمة المرور."},
  "visitor_btn":{"en":"Report a risk without logging in (visitor)","ar":"الإبلاغ عن خطر دون تسجيل (زائر)"},
- "demo":{"en":"Demo: user1/user123 · admin/admin123 · elec|hse|maint|equip/resp123","ar":"للتجربة: user1/user123 · admin/admin123 · elec|hse|maint|equip/resp123"},
+ "demo":{"en":"Demo: user1/user123 · admin/admin123 · elec|hse|maint|equip/resp123",
+         "ar":"للتجربة: user1/user123 · admin/admin123 · elec|hse|maint|equip/resp123"},
  "welcome":{"en":"Welcome","ar":"مرحباً"},
  "report":{"en":"Report a Risk","ar":"إبلاغ عن خطر"},
  "my_reports":{"en":"My Reports","ar":"تقاريري"},
@@ -64,17 +67,22 @@ T = {
  "loc_dept":{"en":"Location / Department","ar":"الموقع / القسم"},
  "date_time":{"en":"Date and Time","ar":"التاريخ والوقت"},
  "risk_desc":{"en":"Risk Description","ar":"وصف الخطر"},
- "privacy":{"en":"Do not write names or personal identifiers in the description.","ar":"لا تكتب أسماء أو بيانات شخصية في الوصف."},
+ "privacy":{"en":"Do not write names or personal identifiers in the description.",
+            "ar":"لا تكتب أسماء أو بيانات شخصية في الوصف."},
  "attach":{"en":"Attach Image (Optional)","ar":"إرفاق صورة (اختياري)"},
  "more_details":{"en":"Additional details (helps the AI)","ar":"تفاصيل إضافية (تساعد الذكاء)"},
  "submit":{"en":"Submit Report","ar":"إرسال التقرير"},
  "cancel":{"en":"Cancel","ar":"إلغاء"},
  "success":{"en":"Report submitted! Tracking code:","ar":"تم الإرسال! كود التتبع:"},
- "need_fields":{"en":"Please fill title and description (min 15 characters).","ar":"الرجاء تعبئة العنوان والوصف (15 حرف على الأقل)."},
- "emergency":{"en":"If there is an immediate danger to life (fire, gas leak, electric shock), call the emergency number / campus security FIRST. This form is not an emergency line.","ar":"إذا كان هناك خطر فوري على الحياة (حريق، تسرب غاز، صدمة كهربائية) اتصل بالطوارئ/الأمن أولاً. هذا النموذج ليس خط طوارئ."},
- "demo_banner":{"en":"DEMO DATA: all reports and accounts shown are sample data, not real incidents.","ar":"بيانات تجريبية: جميع التقارير والحسابات المعروضة بيانات عينة وليست حوادث حقيقية."},
+ "need_fields":{"en":"Please fill title and description (min 15 characters).",
+                "ar":"الرجاء تعبئة العنوان والوصف (15 حرف على الأقل)."},
+ "emergency":{"en":"If there is an immediate danger to life (fire, gas leak, electric shock), call the emergency number / campus security FIRST. This form is not an emergency line.",
+              "ar":"إذا كان هناك خطر فوري على الحياة (حريق، تسرب غاز، صدمة كهربائية) اتصل بالطوارئ/الأمن أولاً. هذا النموذج ليس خط طوارئ."},
+ "demo_banner":{"en":"DEMO DATA: all reports and accounts shown are sample data, not real incidents.",
+                "ar":"بيانات تجريبية: جميع التقارير والحسابات المعروضة بيانات عينة وليست حوادث حقيقية."},
  "map_title":{"en":"Location on campus (optional)","ar":"الموقع في الحرم (اختياري)"},
- "map_help":{"en":"Click a numbered building on the map, or choose it from the list. You can skip this.","ar":"اضغط على مبنى مرقّم في الخريطة أو اختره من القائمة. يمكنك تجاوز هذه الخطوة."},
+ "map_help":{"en":"Click a numbered building on the map, or choose it from the list. You can skip this.",
+             "ar":"اضغط على مبنى مرقّم في الخريطة أو اختره من القائمة. يمكنك تجاوز هذه الخطوة."},
  "choose_list":{"en":"Or choose from the list","ar":"أو اختر من القائمة"},
  "tab_new":{"en":"New","ar":"جديد"},
  "tab_prog":{"en":"In Progress","ar":"قيد المعالجة"},
@@ -94,7 +102,8 @@ T = {
  "send_admin":{"en":"Send to Admin","ar":"إرسال للإدارة"},
  "sent_ok":{"en":"Response sent to administrator!","ar":"تم إرسال الرد للإدارة!"},
  "need_sol":{"en":"Please write the solution first.","ar":"الرجاء كتابة الحل أولاً."},
- "ai_suggest_h":{"en":"AI Suggested Category and Priority (editable)","ar":"تصنيف وأولوية مقترحة بالذكاء الاصطناعي (قابلة للتعديل)"},
+ "ai_suggest_h":{"en":"AI Suggested Category and Priority (editable)",
+                 "ar":"تصنيف وأولوية مقترحة بالذكاء الاصطناعي (قابلة للتعديل)"},
  "priority":{"en":"Priority","ar":"الأولوية"},
  "score":{"en":"Risk score","ar":"درجة الخطر"},
  "resp_dept":{"en":"Responsible Department","ar":"القسم المسؤول"},
@@ -116,8 +125,10 @@ T = {
  "created_ok":{"en":"User created!","ar":"تم إنشاء المستخدم!"},
  "need_all":{"en":"Please fill all fields.","ar":"الرجاء تعبئة كل الحقول."},
  "ai_model":{"en":"AI model & training data","ar":"نموذج الذكاء الاصطناعي وبيانات التدريب"},
- "ai_note":{"en":"Only human-verified, real reports should be used for training. Demo rows are excluded by default.","ar":"يجب استخدام التقارير الحقيقية المُحققة فقط للتدريب. صفوف الديمو مستثناة افتراضياً."},
- "synth_warn":{"en":"Trained on SYNTHETIC sample data, not real incidents. Do not quote scores as real accuracy.","ar":"تم التدريب على بيانات تجريبية وليست حوادث حقيقية. لا تعتبر النتائج دقة حقيقية."},
+ "ai_note":{"en":"Only human-verified, real reports should be used for training. Demo rows are excluded by default.",
+            "ar":"يجب استخدام التقارير الحقيقية المُحققة فقط للتدريب. صفوف الديمو مستثناة افتراضياً."},
+ "synth_warn":{"en":"Trained on SYNTHETIC sample data, not real incidents. Do not quote scores as real accuracy.",
+               "ar":"تم التدريب على بيانات تجريبية وليست حوادث حقيقية. لا تعتبر النتائج دقة حقيقية."},
  "download":{"en":"Download Excel","ar":"تنزيل Excel"},
  "train_verified":{"en":"Train model on verified data","ar":"تدريب النموذج على بيانات محققة"},
  "train_syn":{"en":"Re-train on synthetic dataset","ar":"إعادة التدريب على البيانات التجريبية"},
@@ -131,10 +142,8 @@ T = {
 }
 
 def t(k):
-    """ترجمة النص حسب اللغة الحالية"""
     return T.get(k, {}).get(st.session_state.lang, k)
 
-# ترجمة قيم الحالات وأنواع المخاطر
 V = {"New":"جديد","Sent to Responsible":"أُرسل للمسؤول","In Progress":"قيد المعالجة",
      "Done":"مكتمل","Closed":"مغلق","Returned":"مُعاد",
      "Chemical Hazard":"خطر كيميائي","Fire Hazard":"خطر حريق","Electrical Hazard":"خطر كهربائي",
@@ -142,6 +151,10 @@ V = {"New":"جديد","Sent to Responsible":"أُرسل للمسؤول","In Prog
      "Visitor":"زائر"}
 def v(x):
     return V.get(x, x) if st.session_state.lang == "ar" else x
+
+# ✅ قائمة أنواع المخاطر (ثابتة - لتجنب خطأ dict_keys)
+RISK_TYPES = ["Electrical Hazard","Chemical Hazard","Fire Hazard",
+              "Physical Hazard","Poor Housekeeping","Equipment Damage"]
 
 # ============================================
 # 💄 CSS - الألوان المعكوسة + RTL/LTR
@@ -239,10 +252,6 @@ CHIP = {"New":("#e3f0ff","#1a5fb4"),"Sent to Responsible":("#dbe9ff","#d35400"),
 LEVEL_COLOR = {"Low":"#2e8b57","Medium":"#e0a800","High":"#e8710a","Critical":"#c62828"}
 STEP = {"New":1,"Returned":1,"Sent to Responsible":2,"In Progress":3,"Done":3,"Closed":4}
 
-# ✅ قائمة أنواع المخاطر (بدلاً من V.keys())
-RISK_TYPES = ["Electrical Hazard","Chemical Hazard","Fire Hazard",
-              "Physical Hazard","Poor Housekeeping","Equipment Damage"]
-
 def chip(s):
     bg,fg = CHIP.get(s,("#eee","#333"))
     return f'<span class="chip" style="background:{bg};color:{fg}">{v(s)}</span>'
@@ -281,7 +290,6 @@ def set_status(rid, s):
 # ============================================
 # 👥 الأدوار والجهات المسؤولة
 # ============================================
-# كل مستخدم له دور خاص به
 USERS_DB = {
     "user1":  {"password":"user123",  "role":"user",        "name":"Ahmed Al Balushi"},
     "admin":  {"password":"admin123", "role":"admin",       "name":"Demo Admin"},
@@ -295,7 +303,6 @@ USERS_DB = {
                "dept":"Equipment Maintenance"},
 }
 
-# كل جهة مسؤولة ترى أنواع مخاطر معينة فقط
 DEPT_RISKS = {
     "elec":  ["Electrical Hazard"],
     "hse":   ["Chemical Hazard","Fire Hazard"],
@@ -310,18 +317,16 @@ BUILDINGS = ["Administration & Finance (Bldg. #1)","Business Studies Building (B
  "Mechanical Workshop","Multi-Purpose Building"]
 
 # ============================================
-# 🖼️ الشريط العلوي - UTAS فقط + روابط اللغة
+# 🖼️ الشريط العلوي - UTAS + روابط اللغة
 # ============================================
 def topbar():
     with st.container(key="topbar"):
         c1,c2,c3,c4 = st.columns([5,2,2,1], vertical_alignment="center")
         with c1:
-            # الاسم: UTAS + RISK MANAGEMENT SYSTEM
             st.markdown(f'<span class="brand">UTAS</span> <span class="brand-txt">'
                         f'<b>{t("sys_name")}</b><br><span>{t("org")}</span></span>',
                         unsafe_allow_html=True)
         with c2:
-            # روابط اللغة EN / ع
             pick = st.radio("lang",["EN","ع"],horizontal=True,label_visibility="collapsed",
                             key="lang_radio", index=0 if st.session_state.lang=="en" else 1)
             newl = "ar" if pick=="ع" else "en"
@@ -355,13 +360,12 @@ def kv(label, val):
     st.markdown(f'<div class="lbl">{label}</div><div class="val">{val}</div>', unsafe_allow_html=True)
 
 # ============================================
-# 🔐 صفحة تسجيل الدخول + الشعار الكبير
+# 🔐 صفحة تسجيل الدخول + الشعار + Forgot Password
 # ============================================
 def page_login():
     topbar()
     c1,c2 = st.columns([1.1,1], vertical_alignment="center")
     with c1:
-        # 🏛️ شعار الجامعة من assets
         if os.path.exists(LOGO_PATH):
             st.image(LOGO_PATH, use_container_width=True)
         else:
@@ -377,7 +381,6 @@ def page_login():
                                          "responsible":"Responsible Person"}[x])
                 go = st.form_submit_button(t("login_btn"), type="primary", use_container_width=True)
             if go:
-                # التحقق من الحسابات
                 if un in USERS_DB and USERS_DB[un]["password"]==pw:
                     st.session_state.logged=True
                     st.session_state.user=un
@@ -386,7 +389,9 @@ def page_login():
                     st.rerun()
                 else:
                     st.error("⚠️")
-            if st.button(t("forgot"), type="tertiary"): st.info("ℹ️")
+            # ✅ زر Forgot Password مع الرسالة
+            if st.button(t("forgot"), type="tertiary"):
+                st.info(t("forgot_msg"))
             if st.button(t("visitor_btn"), use_container_width=True):
                 st.session_state["guest"]=True; st.rerun()
     st.caption(t("demo")); demo_banner()
@@ -399,23 +404,18 @@ def page_report():
     st.title(t("report"))
     left,right = st.columns([3,1])
     with left, st.container(border=True):
-        # تنبيه أحمر + نص أبيض
         st.markdown(f'<div class="alert">⚠️ {t("emergency")}</div>', unsafe_allow_html=True)
 
-        # 🗺️ خريطة الحرم
         st.markdown(f"**📍 {t('map_title')}**")
         st.caption(t("map_help"))
-        if os.path.exists(MAP_PATH):
-            st.image(MAP_PATH, use_container_width=True)
-        else:
-            st.info("🗺️ campus_map.png")
+        if os.path.exists(MAP_PATH): st.image(MAP_PATH, use_container_width=True)
+        else: st.info("🗺️ campus_map.png")
         st.markdown(f"**{t('choose_list')}**")
         building = st.selectbox("b",["Not specified"]+BUILDINGS,
                                 label_visibility="collapsed",key="map_b")
 
         with st.form("report_form"):
             title = st.text_input(t("risk_title"))
-            # ✅ الإصلاح: استخدام RISK_TYPES بدلاً من V.keys()[:6]
             rtype = st.selectbox(t("risk_type"),[None]+RISK_TYPES,
                 format_func=lambda x:t("ai_suggest") if x is None else v(x))
             room = st.text_input(t("loc_dept"))
@@ -643,8 +643,7 @@ def respond(r, user, editable, ti):
         st.subheader(t("assigned_title"))
         kv("ID", rid); kv(t("risk_title"), r["Title"])
         kv(t("risk_type"), v(r["Risk Type"])); kv(t("loc_dept"), r["Location"])
-        kv(t("date_time"), r["Date"])
-        kv(t("risk_desc"), r.get("Description","-"))
+        kv(t("date_time"), r["Date"]); kv(t("risk_desc"), r.get("Description","-"))
         if r["Status"]=="Returned": st.warning(f"↩️ {v('Returned')}")
     if not editable: return
     with st.container(border=True):
