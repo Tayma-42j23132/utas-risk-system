@@ -9,9 +9,6 @@ from i18n import t, v, cat_name, sub_name, dept_name, lang
 st.set_page_config(page_title="UTAS Risk Management", page_icon="🛡️", layout="wide")
 db.init_db()
 
-# ============================================
-# 🎨 ألوان UTAS الرسمية (ثابتة)
-# ============================================
 NAVY, ORANGE = "#13317f", "#f47b20"
 LEVEL_COLOR = {"Low": "#2e8b57", "Medium": "#e0a800", "High": "#e8710a", "Critical": "#c62828"}
 CHIP = {"New": ("#e3f0ff", "#1a5fb4"), "Sent to Responsible": ("#dbe9ff", "#13317f"), "In Progress": ("#ffe9d6", "#c25e00"),
@@ -20,152 +17,55 @@ STEP = {"New": 1, "Returned": 1, "Sent to Responsible": 2, "In Progress": 3, "Do
 LOGO = os.path.join(config.BASE, "assets", "utas_logo.png")
 
 
-# ============================================
-# 💄 تصميم مبسّط وأنيق (نفس الهوية البصرية)
-# ============================================
 def css():
     rtl = lang() == "ar"
-    
-    # متغيرات للتبديل بين RTL و LTR
-    dir_css = ('html, body, [data-testid="stAppViewContainer"], '
-               '[data-testid="stSidebar"], .block-container '
-               '{ direction: rtl; text-align: right; }' if rtl else '')
-    
-    side = "left" if rtl else "right"
-    side2 = "right" if rtl else "left"
-    
-    st.markdown(f"""
-<style>
-    /* ===== إعدادات عامة ===== */
-    header[data-testid="stHeader"] {{ display: none; }}
-    [data-testid="stAppViewContainer"] {{ background: #f7f9fc; }}
-    .block-container {{ padding: 6.4rem 2rem 2rem 2rem; max-width: 100%; }}
-    {dir_css}
-    
-    /* ===== الشريط العلوي ===== */
-    .st-key-topbar {{
-        position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
-        background: {NAVY}; margin: 0; padding: .7rem 2rem;
-        color: #fff; align-items: center;
-        box-shadow: 0 2px 8px rgba(0,0,0,.2);
-    }}
-    [data-testid="stSidebar"] {{
-        top: 4.5rem; height: calc(100vh - 4.5rem);
-        background: #fff;
-        border-{side}: 1px solid #e8ecf1;
-    }}
-    .st-key-topbar * {{ color: #fff; }}
-    .st-key-topbar .stButton button {{
-        background: {ORANGE}; border: none; color: #fff;
-        font-weight: 600; border-radius: 8px;
-    }}
-    .st-key-topbar [data-testid="stRadio"] label p {{ color: #fff; font-size: .9rem; }}
-    
-    /* ===== الشعار ===== */
-    .brand-logo {{
-        font-size: 2rem; font-weight: 800; letter-spacing: 1px;
-        display: inline-block; margin-{side}: 14px; vertical-align: middle;
-    }}
-    .brand-txt {{ display: inline-block; vertical-align: middle; line-height: 1.25; }}
-    .brand-txt b {{ font-size: 1.05rem; }}
-    .brand-txt span {{ font-size: .8rem; opacity: .9; }}
-    
-    /* ===== الشريط الجانبي ===== */
-    [data-testid="stSidebarNavLink"] {{
-        border-radius: 8px; padding: .7rem 1rem;
-        font-weight: 600; margin-bottom: 6px;
-    }}
-    [data-testid="stSidebarNavLink"][aria-current="page"] {{
-        background: {NAVY}; border-{side2}: 4px solid {ORANGE};
-    }}
-    [data-testid="stSidebarNavLink"][aria-current="page"] span {{ color: #fff !important; }}
-    
-    /* ===== الأزرار ===== */
-    .stButton button[kind="primary"], .stFormSubmitButton button[kind="primary"] {{
-        background: {ORANGE}; border-color: {ORANGE};
-        color: #fff; font-weight: 600; border-radius: 8px;
-    }}
-    
-    h1, h2, h3 {{ color: #111; }}
-    
-    /* ===== الشارات ===== */
-    .pill {{
-        display: inline-block; padding: 2px 12px;
-        border-radius: 12px; color: #fff;
-        font-weight: 600; font-size: .85rem;
-    }}
-    .chip {{
-        display: inline-block; padding: 3px 14px;
-        border-radius: 14px; font-weight: 600; font-size: .82rem;
-    }}
-    
-    /* ===== تنبيه الطوارئ ===== */
-    .alert {{
-        border-{side}: 5px solid #c62828;
-        background: #fdecea; padding: 10px 14px;
-        border-radius: 6px; margin: 8px 0;
-        color: #611a15;
-    }}
-    
-    /* ===== بانر الديمو ===== */
-    .demo {{
-        background: #fff4e5; border: 1px solid #ffb74d;
-        padding: 6px 12px; border-radius: 8px;
-        font-size: .85rem; color: #5d4037;
-        margin-bottom: .6rem;
-    }}
-    
-    .lbl {{ font-weight: 700; font-size: .85rem; margin-top: .5rem; }}
-    .val {{ font-size: .9rem; color: #333; }}
-    
-    /* ===== Stepper ===== */
-    .stepper {{ display: flex; justify-content: space-between; margin: 14px 0; }}
-    .stepper div {{ text-align: center; font-size: .78rem; flex: 1; }}
-    .stepper i {{
-        display: flex; width: 30px; height: 30px;
-        border-radius: 50%; margin: 0 auto 4px;
-        align-items: center; justify-content: center;
-        font-style: normal; font-weight: 700;
-        border: 2px solid {NAVY};
-    }}
-    .stepper .on i {{ background: {NAVY}; color: #fff; }}
-    
-    /* ===== الجوال ===== */
+    st.markdown(f"""<style>
+    header[data-testid="stHeader"] {{display:none}}
+    .block-container {{padding:6.4rem 2rem 2rem 2rem; max-width:100%}}
+    [data-testid="stAppViewContainer"] {{background:#f3f6fb}}
+    .st-key-topbar {{position:fixed; top:0; left:0; right:0; z-index:1000; background:{NAVY}; margin:0; padding:.6rem 2rem; color:#fff; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,.2)}}
+    [data-testid="stSidebar"] {{top:4.4rem; height:calc(100vh - 4.4rem)}}
+    .st-key-topbar * {{color:#fff}}
+    .st-key-topbar .stButton button {{background:{ORANGE}; border:none; color:#fff; font-weight:600}}
+    .st-key-topbar [data-testid="stRadio"] label p {{color:#fff; font-size:.9rem}}
+    .brand-logo {{font-size:2rem; font-weight:800; letter-spacing:1px; display:inline-block; margin-{'left' if rtl else 'right'}:14px; vertical-align:middle}}
+    .brand-txt {{display:inline-block; vertical-align:middle; line-height:1.25}}
+    .brand-txt b {{font-size:1.05rem}} .brand-txt span {{font-size:.8rem; opacity:.95}}
+    {'html, body, [data-testid="stAppViewContainer"], [data-testid="stSidebar"], .block-container {direction: rtl; text-align: right;}' if rtl else ''}
+    [data-testid="stSidebar"] {{background:#f3f6fb; border-right:none}}
+    [data-testid="stSidebarNavLink"] {{border-radius:8px; padding:.7rem 1rem; font-weight:600; margin-bottom:6px}}
+    [data-testid="stSidebarNavLink"][aria-current="page"] {{background:{NAVY}; border-left:5px solid {ORANGE}}}
+    [data-testid="stSidebarNavLink"][aria-current="page"] span {{color:#fff !important}}
+    .stButton button[kind="primary"], .stFormSubmitButton button[kind="primary"] {{background:{ORANGE}; border-color:{ORANGE}; color:#fff; font-weight:600}}
+    h1,h2,h3 {{color:#111}}
+    .pill {{display:inline-block;padding:2px 12px;border-radius:12px;color:#fff;font-weight:600;font-size:.85rem}}
+    .chip {{display:inline-block;padding:3px 14px;border-radius:14px;font-weight:600;font-size:.82rem}}
+    .alert {{border-left:5px solid #c62828;background:#fdecea;padding:10px 14px;border-radius:6px;margin:8px 0;color:#611a15}}
+    .demo {{background:#fff4e5;border:1px solid #ffb74d;padding:6px 12px;border-radius:8px;font-size:.85rem;color:#5d4037;margin-bottom:.6rem}}
+    .lbl {{font-weight:700; font-size:.85rem; margin-top:.5rem}} .val {{font-size:.9rem; color:#333}}
+    .stepper {{display:flex; justify-content:space-between; margin:14px 0}}
+    .stepper div {{text-align:center; font-size:.78rem; flex:1}}
+    .stepper i {{display:flex; width:30px; height:30px; border-radius:50%; margin:0 auto 4px; align-items:center; justify-content:center; font-style:normal; font-weight:700; border:2px solid {NAVY}}}
+    .stepper .on i {{background:{NAVY}; color:#fff}}
     @media (max-width: 760px) {{
-        header[data-testid="stHeader"] {{
-            display: flex !important; position: fixed;
-            top: 0; left: 0; right: 0; height: 2.75rem;
-            background: #f3f6fb; z-index: 1001;
-        }}
-        .block-container {{ padding: 3.2rem .8rem 1.5rem .8rem; }}
-        .st-key-topbar {{
-            position: static; padding: .5rem .8rem;
-            border-radius: 10px; margin-bottom: .8rem;
-        }}
-        .st-key-topbar [data-testid="stHorizontalBlock"] {{
-            flex-wrap: wrap !important; gap: .4rem .6rem !important;
-        }}
-        .st-key-topbar [data-testid="stColumn"] {{
-            min-width: 0 !important; width: auto !important;
-            flex: 0 1 auto !important;
-        }}
-        .st-key-topbar [data-testid="stColumn"]:first-child {{
-            flex: 1 1 100% !important; width: 100% !important;
-        }}
-        .brand-logo {{ font-size: 1.5rem; margin-{side}: 10px; }}
-        .brand-txt b {{ font-size: .95rem; }}
-        .brand-txt span {{ display: none; }}
-        [data-testid="stSidebar"] {{ top: 0; height: 100vh; direction: ltr !important; }}
-        [data-testid="stSidebar"][data-collapsed="true"] {{ display: none !important; }}
-        [data-testid="stSidebarResizeHandle"] {{ display: none; }}
-        [data-testid="stSidebarContent"] {{ direction: {'rtl' if rtl else 'ltr'}; }}
-        [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; }}
-        [data-testid="stColumn"] {{ min-width: 100% !important; }}
-        .stepper div {{ font-size: .68rem; }}
-        h1 {{ font-size: 1.6rem !important; }}
+      header[data-testid="stHeader"] {{display:flex !important; position:fixed; top:0; left:0; right:0; height:2.75rem; background:#f3f6fb; z-index:1001}}
+      .block-container {{padding:3.2rem .8rem 1.5rem .8rem}}
+      .st-key-topbar {{position:static; padding:.5rem .8rem; border-radius:10px; margin-bottom:.8rem}}
+      .st-key-topbar [data-testid="stHorizontalBlock"] {{flex-wrap:wrap !important; gap:.4rem .6rem !important}}
+      .st-key-topbar [data-testid="stColumn"] {{min-width:0 !important; width:auto !important; flex:0 1 auto !important}}
+      .st-key-topbar [data-testid="stColumn"]:first-child {{flex:1 1 100% !important; width:100% !important}}
+      .brand-logo {{font-size:1.5rem; margin-{'left' if rtl else 'right'}:10px}}
+      .brand-txt b {{font-size:.95rem}} .brand-txt span {{display:none}}
+      [data-testid="stSidebar"] {{top:0; height:100vh; direction:ltr !important}}
+      [data-testid="stSidebar"][data-collapsed="true"] {{display:none !important}}
+      [data-testid="stSidebarResizeHandle"] {{display:none}}
+      [data-testid="stSidebarContent"] {{direction:{'rtl' if rtl else 'ltr'}}}
+      [data-testid="stHorizontalBlock"] {{flex-wrap:wrap}}
+      [data-testid="stColumn"] {{min-width:100% !important}}
+      .stepper div {{font-size:.68rem}}
+      h1 {{font-size:1.6rem !important}}
     }}
-</style>
-""", unsafe_allow_html=True)
+    </style>""", unsafe_allow_html=True)
 
 
 def chip(status):
@@ -234,6 +134,7 @@ def load_users():
 
 
 def mine(u):
+    """Reports a Responsible Person can see: assigned to them, or routed to their department and not yet assigned."""
     from sqlalchemy import or_, and_
     return or_(Report.assigned_to == u["id"], and_(Report.assigned_to.is_(None), Report.department == u["dept"]))
 
@@ -346,7 +247,7 @@ def page_report():
                 with open(os.path.join(config.UPLOAD_DIR, path), "wb") as f:
                     f.write(photo.getbuffer())
             sug = ai.suggest(f"{title}. {desc}", urgency=urg, injury=injury, immediate=imm, people=people, frequency=freq)
-            if rtype:
+            if rtype:   # reporter's own choice is kept as the starting category
                 sug["category"] = rtype
             lm = level_model.predict({"building": building, "floor": floor, "location_type": loc, "category": sug["category"],
                                       "subtype": sug["subtype"], "people": people, "frequency": freq, "controls": controls,
@@ -605,6 +506,7 @@ def page_users():
 
 
 def export_df(include_demo):
+    """Columns follow the supervisor's Risk_Reports_Dataset sheet (README_ML naming)."""
     with Session() as s:
         rows = [r for r in s.scalars(select(Report).where(Report.verified_at.is_not(None))) if include_demo or not r.is_demo]
     return pd.DataFrame([{
