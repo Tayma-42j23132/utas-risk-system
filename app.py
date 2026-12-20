@@ -39,7 +39,6 @@ T = {
  "login":{"en":"Login","ar":"تسجيل الدخول"},
  "username":{"en":"Username or Email","ar":"اسم المستخدم أو البريد"},
  "password":{"en":"Password","ar":"كلمة المرور"},
- "role":{"en":"Role","ar":"الصلاحية"},
  "login_btn":{"en":"Login","ar":"دخول"},
  "forgot":{"en":"Forgot password?","ar":"نسيت كلمة المرور؟"},
  "forgot_msg":{"en":"Please contact the system administrator to reset your password.",
@@ -211,7 +210,7 @@ def css():
    background:{SECONDARY_DARK} !important;border-color:{SECONDARY_DARK} !important;
    transform:translateY(-1px);box-shadow:0 4px 10px rgba(26,82,118,.3);}}
 
- /* زر الدخول (tertiary) */
+ /* زر tertiary */
  .stButton button[kind="tertiary"] {{background:transparent;color:{PRIMARY};
    font-weight:600;border:none;}}
 
@@ -288,7 +287,7 @@ def set_status(rid, s):
     st.session_state["_status"][rid] = s
 
 # ============================================
-# 👥 الأدوار والجهات المسؤولة
+# 👥 قاعدة بيانات المستخدمين مع الأدوار التلقائية
 # ============================================
 USERS_DB = {
     "user1":  {"password":"user123",  "role":"user",        "name":"Ahmed Al Balushi"},
@@ -303,6 +302,7 @@ USERS_DB = {
                "dept":"Equipment Maintenance"},
 }
 
+# كل جهة مسؤولة ترى أنواع مخاطر معينة فقط
 DEPT_RISKS = {
     "elec":  ["Electrical Hazard"],
     "hse":   ["Chemical Hazard","Fire Hazard"],
@@ -335,7 +335,8 @@ def topbar():
                 st.rerun()
         with c3:
             if st.session_state.logged:
-                st.markdown(f"**{st.session_state.get('name','User')}**")
+                role_display = {"user":"User","admin":"Administrator","responsible":"Responsible Person"}
+                st.markdown(f"**{st.session_state.get('name','User')}** ({role_display.get(st.session_state.get('role',''),'')})")
             elif st.session_state.get("guest"):
                 st.markdown(f"**{v('Visitor')}**")
         with c4:
@@ -360,7 +361,7 @@ def kv(label, val):
     st.markdown(f'<div class="lbl">{label}</div><div class="val">{val}</div>', unsafe_allow_html=True)
 
 # ============================================
-# 🔐 صفحة تسجيل الدخول + الشعار + Forgot Password
+# 🔐 صفحة تسجيل الدخول - الدور تلقائي من قاعدة البيانات
 # ============================================
 def page_login():
     topbar()
@@ -374,24 +375,25 @@ def page_login():
         with st.container(border=True):
             st.subheader(t("login"))
             with st.form("login", border=False):
-                un = st.text_input(t("username"))
-                pw = st.text_input(t("password"), type="password")
-                role = st.selectbox(t("role"),["user","admin","responsible"],
-                    format_func=lambda x:{"user":"User","admin":"Administrator",
-                                         "responsible":"Responsible Person"}[x])
+                un = st.text_input(t("username"), key="login_user")
+                pw = st.text_input(t("password"), type="password", key="login_pass")
+                # ✅ لا يوجد اختيار للدور - يتم تحديده تلقائياً
                 go = st.form_submit_button(t("login_btn"), type="primary", use_container_width=True)
             if go:
+                # ✅ التحقق من المستخدم وكلمة المرور فقط
                 if un in USERS_DB and USERS_DB[un]["password"]==pw:
                     st.session_state.logged=True
                     st.session_state.user=un
+                    # ✅ الدور يُحدد تلقائياً من قاعدة البيانات
                     st.session_state.role=USERS_DB[un]["role"]
                     st.session_state.name=USERS_DB[un]["name"]
                     st.rerun()
                 else:
-                    st.error("⚠️")
-            # ✅ زر Forgot Password مع الرسالة
+                    st.error("⚠️ Invalid username or password")
+            # زر Forgot Password مع الرسالة
             if st.button(t("forgot"), type="tertiary"):
                 st.info(t("forgot_msg"))
+            # زر الزائر
             if st.button(t("visitor_btn"), use_container_width=True):
                 st.session_state["guest"]=True; st.rerun()
     st.caption(t("demo")); demo_banner()
