@@ -4,10 +4,14 @@ import pandas as pd
 from datetime import date
 
 # ============================================
-# 🎨 إعدادات الصفحة + ألوان UTAS
+# 🎨 إعدادات الصفحة + عكس الألوان
 # ============================================
-st.set_page_config(page_title="UTAS Risk Management", page_icon="🛡️", layout="wide")
-NAVY, ORANGE, BG = "#13317f", "#f47b20", "#f3f6fb"
+st.set_page_config(page_title="UTAS-RMS", page_icon="🛡️", layout="wide")
+
+# عكس الألوان: الأزرق → برتقالي غامق، البرتقالي → أزرق غامق
+PRIMARY = "#d35400"      # برتقالي غامق (كان أزرق كحلي)
+SECONDARY = "#1a5276"    # أزرق غامق (كان برتقالي)
+BG = "#f3f6fb"           # خلفية فاتحة
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 LOGO_PATH = os.path.join(BASE, "assets", "utas_logo.png")
@@ -21,15 +25,16 @@ if "lang" not in st.session_state:
     st.session_state.lang = "en"
 if "logged" not in st.session_state:
     st.session_state.logged = False
-st.session_state.setdefault("_new_reports", [])   # بلاغات جديدة (User)
-st.session_state.setdefault("_status", {})        # تعديلات الحالة (Admin/Resp)
-st.session_state.setdefault("_replies", {})       # ردود المسؤولين
+st.session_state.setdefault("_new_reports", [])
+st.session_state.setdefault("_status", {})
+st.session_state.setdefault("_replies", {})
 
 # ============================================
 # 📚 قاموس الترجمة
 # ============================================
 T = {
- "sys_name":{"en":"Risk Management System","ar":"نظام إدارة المخاطر"},
+ "sys_name":{"en":"UTAS-RMS","ar":"نظام إدارة المخاطر UTAS-RMS"},
+ "sys_full":{"en":"UTAS-RISK MANAGEMENT SYSTEM","ar":"نظام إدارة المخاطر - جامعة التقنية والعلوم التطبيقية"},
  "org":{"en":"University of Technology and Applied Sciences - Salalah","ar":"جامعة التقنية والعلوم التطبيقية - صلالة"},
  "login":{"en":"Login","ar":"تسجيل الدخول"},
  "username":{"en":"Username or Email","ar":"اسم المستخدم أو البريد"},
@@ -139,7 +144,7 @@ def v(x):
     return V.get(x, x) if st.session_state.lang == "ar" else x
 
 # ============================================
-# 💄 CSS (نفس تصميمك + RTL/LTR + روابط اللغة)
+# 💄 CSS - عكس الألوان + تنبيهات حمراء
 # ============================================
 def css():
     rtl = st.session_state.lang == "ar"
@@ -156,38 +161,41 @@ def css():
  header[data-testid="stHeader"] {{display:none;}}
  .block-container {{padding-top:7rem;}}
 
- /* الشريط العلوي */
- .st-key-topbar {{position:fixed;top:0;left:0;right:0;z-index:1000;background:{NAVY};
+ /* الشريط العلوي - برتقالي غامق */
+ .st-key-topbar {{position:fixed;top:0;left:0;right:0;z-index:1000;background:{PRIMARY};
    padding:.7rem 2rem;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);}}
  .st-key-topbar * {{color:#fff;}}
- .st-key-topbar .stButton button {{background:{ORANGE};border:none;color:#fff;font-weight:600;}}
+ .st-key-topbar .stButton button {{background:{SECONDARY};border:none;color:#fff;font-weight:600;}}
  .brand {{font-size:2rem;font-weight:800;letter-spacing:1px;}}
  .brand-txt b {{font-size:1.05rem;}} .brand-txt span {{font-size:.8rem;opacity:.95;}}
 
- /* روابط اللغة (radio منسّق كرابط) */
+ /* روابط اللغة */
  .st-key-lang_radio [data-testid="stRadio"] > div {{gap:14px;}}
  .st-key-lang_radio label {{cursor:pointer;padding:4px 12px;border-radius:6px;}}
  .st-key-lang_radio label p {{font-size:1rem !important;font-weight:700 !important;}}
- .st-key-lang_radio label:has(input:checked) {{background:{ORANGE};}}
+ .st-key-lang_radio label:has(input:checked) {{background:{SECONDARY};}}
  .st-key-lang_radio input {{display:none;}}
  .st-key-lang_radio div[data-testid="stRadioControl"] {{display:none;}}
 
  /* الشريط الجانبي */
  [data-testid="stSidebar"] {{background:{BG};border-{side}:1px solid #e3e9f5;top:4.4rem;height:calc(100vh - 4.4rem);}}
  [data-testid="stSidebarNavLink"] {{border-radius:8px;padding:.7rem 1rem;font-weight:600;margin-bottom:6px;}}
- [data-testid="stSidebarNavLink"][aria-current="page"] {{background:{NAVY};border-{side2}:5px solid {ORANGE};}}
+ [data-testid="stSidebarNavLink"][aria-current="page"] {{background:{PRIMARY};border-{side2}:5px solid {SECONDARY};}}
  [data-testid="stSidebarNavLink"][aria-current="page"] span {{color:#fff !important;}}
 
- /* الأزرار */
+ /* الأزرار - أزرق غامق */
  .stButton button[kind="primary"],.stFormSubmitButton button[kind="primary"] {{
-   background:{ORANGE};border-color:{ORANGE};color:#fff;font-weight:600;border-radius:8px;}}
+   background:{SECONDARY};border-color:{SECONDARY};color:#fff;font-weight:600;border-radius:8px;}}
 
- h1,h2,h3 {{color:#111;}}
- .pill {{display:inline-block;padding:2px 12px;border-radius:12px;color:#fff;font-weight:600;font-size:.85rem;}}
- .chip {{display:inline-block;padding:3px 14px;border-radius:14px;font-weight:600;font-size:.82rem;}}
- .alert {{border-{side}:5px solid #c62828;background:#fdecea;padding:10px 14px;border-radius:6px;margin:8px 0;color:#611a15;}}
+ /* العناوين الرئيسية - برتقالي غامق */
+ h1 {{color:{PRIMARY} !important;}}
+ h2,h3 {{color:{SECONDARY};}}
+
+ /* التنبيهات - خلفية حمراء، نص أبيض */
+ .alert {{border-{side}:5px solid #c0392b;background:#e74c3c;padding:12px 16px;border-radius:6px;margin:8px 0;color:#fff;font-weight:600;}}
+ 
  .demo {{background:#fff4e5;border:1px solid #ffb74d;padding:6px 12px;border-radius:8px;font-size:.85rem;color:#5d4037;margin-bottom:.6rem;}}
- .lbl {{font-weight:700;font-size:.85rem;margin-top:.5rem;color:{NAVY};}}
+ .lbl {{font-weight:700;font-size:.85rem;margin-top:.5rem;color:{PRIMARY};}}
  .val {{font-size:.9rem;color:#333;}}
 
  /* Stepper */
@@ -195,13 +203,16 @@ def css():
  .stepper::before {{content:'';position:absolute;top:15px;left:10%;right:10%;height:3px;background:#e0e4ea;z-index:0;}}
  .stepper div {{text-align:center;font-size:.78rem;flex:1;position:relative;z-index:1;}}
  .stepper i {{display:flex;width:32px;height:32px;border-radius:50%;margin:0 auto 5px;align-items:center;
-   justify-content:center;font-style:normal;font-weight:700;border:2.5px solid {NAVY};background:#fff;color:{NAVY};}}
- .stepper .on i {{background:{NAVY};color:#fff;}}
+   justify-content:center;font-style:normal;font-weight:700;border:2.5px solid {PRIMARY};background:#fff;color:{PRIMARY};}}
+ .stepper .on i {{background:{PRIMARY};color:#fff;}}
+
+ .pill {{display:inline-block;padding:2px 12px;border-radius:12px;color:#fff;font-weight:600;font-size:.85rem;}}
+ .chip {{display:inline-block;padding:3px 14px;border-radius:14px;font-weight:600;font-size:.82rem;}}
 </style>
 """
 st.markdown(css(), unsafe_allow_html=True)
 
-CHIP = {"New":("#e3f0ff","#1a5fb4"),"Sent to Responsible":("#dbe9ff","#13317f"),
+CHIP = {"New":("#e3f0ff","#1a5fb4"),"Sent to Responsible":("#dbe9ff","#d35400"),
         "In Progress":("#ffe9d6","#c25e00"),"Done":("#dff5e3","#1e7a34"),
         "Closed":("#e6e8ec","#444"),"Returned":("#fde2e1","#b3261e")}
 LEVEL_COLOR = {"Low":"#2e8b57","Medium":"#e0a800","High":"#e8710a","Critical":"#c62828"}
@@ -221,7 +232,7 @@ def stepper(s):
         f'<div class="{"on" if i+1<=n else ""}"><i>{i+1}</i>{names[i]}</div>' for i in range(4)) + "</div>"
 
 # ============================================
-# 📊 تحميل البيانات + تطبيق التعديلات
+# 📊 تحميل البيانات
 # ============================================
 @st.cache_data
 def load_csv():
@@ -234,7 +245,6 @@ def get_all_reports():
     extra = st.session_state["_new_reports"]
     if extra:
         df = pd.concat([df, pd.DataFrame(extra)], ignore_index=True)
-    # تطبيق تعديلات الحالة
     if st.session_state["_status"]:
         df = df.copy()
         df["Status"] = df.apply(lambda r: st.session_state["_status"].get(r["ID"], r["Status"]), axis=1)
@@ -252,16 +262,15 @@ BUILDINGS = ["Administration & Finance (Bldg. #1)","Business Studies Building (B
  "Mechanical Workshop","Multi-Purpose Building"]
 
 # ============================================
-# 🖼️ الشريط العلوي + روابط اللغة (radio منسّق)
+# 🖼️ الشريط العلوي - بدون لوجو صغير، اسم UTAS-RMS
 # ============================================
 def topbar():
     with st.container(key="topbar"):
         c1,c2,c3,c4 = st.columns([5,2,2,1], vertical_alignment="center")
         with c1:
-            if os.path.exists(LOGO_PATH):
-                st.image(LOGO_PATH, width=44)
-            st.markdown(f'<span class="brand">UTAS</span> <span class="brand-txt">'
-                        f'<b>{t("sys_name")}</b><br><span>{t("org")}</span></span>',
+            # حذف اللوجو الصغير، فقط النص
+            st.markdown(f'<span class="brand">UTAS-RMS</span> <span class="brand-txt">'
+                        f'<b>{t("sys_full")}</b><br><span>{t("org")}</span></span>',
                         unsafe_allow_html=True)
         with c2:
             pick = st.radio("lang",["EN","ع"],horizontal=True,label_visibility="collapsed",
@@ -303,10 +312,11 @@ def page_login():
     topbar()
     c1,c2 = st.columns([1.1,1], vertical_alignment="center")
     with c1:
+        # عرض الشعار الكبير فقط
         if os.path.exists(LOGO_PATH):
             st.image(LOGO_PATH, use_container_width=True)
         else:
-            st.markdown(f"<h1 style='color:{NAVY}'>🏛️ {t('org')}</h1>", unsafe_allow_html=True)
+            st.markdown(f"<h1 style='color:{PRIMARY}'>🏛️ {t('org')}</h1>", unsafe_allow_html=True)
     with c2:
         with st.container(border=True):
             st.subheader(t("login"))
@@ -335,13 +345,14 @@ def page_login():
     st.caption(t("demo")); demo_banner()
 
 # ============================================
-# ⚠️ إبلاغ عن خطر (User/Visitor) + الخريطة
+# ⚠️ إبلاغ عن خطر + الخريطة
 # ============================================
 def page_report():
     topbar()
     st.title(t("report"))
     left,right = st.columns([3,1])
     with left, st.container(border=True):
+        # تنبيه أحمر بخلفية حمراء ونص أبيض
         st.markdown(f'<div class="alert">⚠️ {t("emergency")}</div>', unsafe_allow_html=True)
         st.markdown(f"**📍 {t('map_title')}**")
         st.caption(t("map_help"))
@@ -421,12 +432,16 @@ def page_track():
         st.write(f"**{row['Title']}**"); st.write(row.get("Risk Type",""))
 
 # ============================================
-# 📋 التقارير (Admin - يرى الكل + تفاصيل، لا يحذف البلاغ)
+# 📋 التقارير (Admin - يرى الكل)
 # ============================================
 def page_reports():
     topbar()
     st.title(t("reports"))
     df = get_all_reports()
+    
+    # Debug: طباعة عدد البلاغات
+    st.caption(f"Total reports loaded: {len(df)}")
+    
     c1,c2 = st.columns([1.25,1.3])
     with c1, st.container(border=True):
         f1,f2 = st.columns(2)
@@ -456,7 +471,6 @@ def detail_admin(r):
         st.subheader(t("img_prev"))
         if os.path.exists(MAP_PATH): st.image(MAP_PATH, use_container_width=True)
         else: st.caption(t("no_image"))
-    # AI suggestion (editable)
     with st.container(border=True):
         st.markdown(f"**🤖 {t('ai_suggest_h')}**")
         x1,x2 = st.columns(2)
@@ -488,7 +502,7 @@ def detail_admin(r):
         else: st.warning(t("need_reason"))
 
 # ============================================
-# 👥 المستخدمون (Admin - إضافة/حذف)
+# 👥 المستخدمون (Admin)
 # ============================================
 def page_users():
     topbar()
@@ -550,7 +564,7 @@ def page_settings():
     demo_banner()
 
 # ============================================
-# 📥 التقارير المُسندة (المسؤول - حسب جهته)
+# 📥 التقارير المُسندة (المسؤول)
 # ============================================
 def page_assigned():
     topbar()
@@ -593,7 +607,7 @@ def respond(r, user, editable, ti):
             st.success(t("sent_ok")); st.rerun()
 
 # ============================================
-# 📜 السجل (المسؤول - Done + Closed)
+# 📜 السجل (المسؤول)
 # ============================================
 def page_history():
     topbar()
@@ -608,7 +622,7 @@ def page_history():
         respond(sel, user, editable=False, ti=0)
 
 # ============================================
-# 🧭 التنقل حسب الدور
+# 🧭 التنقل
 # ============================================
 P = st.Page
 u = st.session_state
