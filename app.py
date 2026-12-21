@@ -64,7 +64,10 @@ T = {
     "logout": {"en": "Logout", "ar": "خروج"},
     "risk_title": {"en": "Risk Title", "ar": "عنوان الخطر"},
     "risk_type": {"en": "Risk Type", "ar": "نوع الخطر"},
+    "category": {"en": "Category", "ar": "الفئة"},
+    "subtype": {"en": "Sub-type", "ar": "النوع الفرعي"},
     "ai_suggest": {"en": "Not sure - let the AI suggest", "ar": "غير متأكد - دع الذكاء يقترح"},
+    "ai_suggest_h": {"en": "AI Suggested Category and Priority (editable)", "ar": "تصنيف وأولوية مقترحة بالذكاء الاصطناعي (قابلة للتعديل)"},
     "loc_dept": {"en": "Location / Department", "ar": "الموقع / القسم"},
     "date_time": {"en": "Date and Time", "ar": "التاريخ والوقت"},
     "risk_desc": {"en": "Risk Description", "ar": "وصف الخطر"},
@@ -100,7 +103,6 @@ T = {
     "send_admin": {"en": "Send to Admin", "ar": "إرسال للإدارة"},
     "sent_ok": {"en": "Response sent to administrator!", "ar": "تم إرسال الرد للإدارة!"},
     "need_sol": {"en": "Please write the solution first.", "ar": "الرجاء كتابة الحل أولاً."},
-    "ai_suggest_h": {"en": "AI Suggested Category and Priority (editable)", "ar": "تصنيف وأولوية مقترحة بالذكاء الاصطناعي (قابلة للتعديل)"},
     "priority": {"en": "Priority", "ar": "الأولوية"},
     "score": {"en": "Risk score", "ar": "درجة الخطر"},
     "resp_dept": {"en": "Responsible Department", "ar": "القسم المسؤول"},
@@ -134,6 +136,10 @@ T = {
     "step2": {"en": "Admin Approval", "ar": "اعتماد الإدارة"},
     "step3": {"en": "Responsible Action", "ar": "إجراء المسؤول"},
     "step4": {"en": "Final Decision", "ar": "القرار النهائي"},
+    "all": {"en": "All", "ar": "الكل"},
+    "filter_status": {"en": "Status", "ar": "الحالة"},
+    "filter_cat": {"en": "Category", "ar": "الفئة"},
+    "thresholds": {"en": "Proposed thresholds: 1-4 Low, 5-9 Medium, 10-16 High, 17-25 Critical.", "ar": "الحدود المقترحة: 1-4 منخفض، 5-9 متوسط، 10-16 عالي، 17-25 حرج."},
 }
 
 def t(k):
@@ -148,8 +154,82 @@ V = {"New": "جديد", "Sent to Responsible": "أُرسل للمسؤول", "In 
 def v(x):
     return V.get(x, x) if st.session_state.lang == "ar" else x
 
-RISK_TYPES = ["Electrical Hazard", "Chemical Hazard", "Fire Hazard",
-              "Physical Hazard", "Poor Housekeeping", "Equipment Damage"]
+# ============================================
+# 📋 تصنيف المخاطر (Taxonomy) - 6 فئات × 59 نوع فرعي
+# ============================================
+TAXONOMY = {
+    "Electrical Hazard": {
+        "code": "EH",
+        "dept": "Facilities - Electrical",
+        "subtypes": [
+            "EH01 - Exposed Electrical Wires", "EH02 - Damaged Electrical Cables",
+            "EH03 - Electrical Short Circuit", "EH04 - Overloaded Power Sockets",
+            "EH05 - Faulty Electrical Equipment", "EH06 - Electric Shock Risk",
+            "EH07 - Improper Grounding", "EH08 - Wet Conditions Near Electricity",
+            "EH09 - Unauthorized Electrical Work", "EH10 - High Voltage"
+        ]
+    },
+    "Fire Hazard": {
+        "code": "FH",
+        "dept": "Health & Safety Office",
+        "subtypes": [
+            "FH01 - Flammable Material Storage", "FH02 - Gas Leakage",
+            "FH03 - Blocked Emergency Exit", "FH04 - Faulty Fire Alarm System",
+            "FH05 - Electrical Fire Risk", "FH06 - Smoking in Restricted Areas",
+            "FH07 - Overheated Equipment", "FH08 - Lack of Fire Extinguishers",
+            "FH09 - Improper Chemical Storage", "FH10 - Hot Work Activities"
+        ]
+    },
+    "Equipment Damage": {
+        "code": "ED",
+        "dept": "Equipment Maintenance",
+        "subtypes": [
+            "ED01 - Poor Maintenance", "ED02 - Equipment Corrosion",
+            "ED03 - Mechanical Failure / Improper Usage", "ED04 - Power Fluctuation Damage",
+            "ED05 - Calibration Failure", "ED06 - Overloading Equipment",
+            "ED07 - Water Damage", "ED08 - Software/System Failure",
+            "ED09 - Aging Equipment"
+        ]
+    },
+    "Chemical Hazard": {
+        "code": "CH",
+        "dept": "Health & Safety Office",
+        "subtypes": [
+            "CH01 - Chemical Spill", "CH02 - Toxic Gas Exposure",
+            "CH03 - Corrosive Material Contact", "CH04 - Inhalation of Hazardous Vapors",
+            "CH05 - Chemical Burns", "CH06 - Improper Chemical Labeling",
+            "CH07 - Chemical Reaction Risk", "CH08 - Chemical Storage Failure",
+            "CH09 - Hazardous Waste Exposure", "CH10 - Flammable Chemicals"
+        ]
+    },
+    "Physical Hazard": {
+        "code": "PH",
+        "dept": "Facilities & Maintenance",
+        "subtypes": [
+            "PH01 - Falling Objects", "PH02 - Sharp Edges",
+            "PH03 - Slippery Surfaces", "PH04 - Poor Lighting",
+            "PH05 - Excessive Vibration", "PH06 - Extreme Temperatures",
+            "PH07 - Confined Spaces", "PH08 - Flying Particles",
+            "PH09 - Manual Handling Injuries", "PH10 - Unsafe Walking Area"
+        ]
+    },
+    "Poor Housekeeping": {
+        "code": "HK",
+        "dept": "Facilities & Maintenance",
+        "subtypes": [
+            "HK01 - Cluttered Work Areas", "HK02 - Waste Accumulation",
+            "HK03 - Blocked Walkways", "HK04 - Oil Spills",
+            "HK05 - Unorganized Storage", "HK06 - Poor Cleaning Practices",
+            "HK07 - Obstructed Emergency Exits", "HK08 - Improper Material Storage",
+            "HK09 - Loose Cables on Floor", "HK10 - Overflowing Waste Bins"
+        ]
+    },
+}
+
+# Mapping: Category -> Default Department
+CATEGORY_TO_DEPT = {cat: info["dept"] for cat, info in TAXONOMY.items()}
+
+RISK_TYPES = list(TAXONOMY.keys())
 
 # ============================================
 # 🗺️ المباني
@@ -334,7 +414,7 @@ def stepper(s):
         f'<div class="{"on" if i+1<=n else ""}"><i>{i+1}</i>{names[i]}</div>' for i in items) + "</div>"
 
 # ============================================
-# 📊 البيانات - قراءة من CSV أو بيانات مدمجة
+# 📊 البيانات
 # ============================================
 @st.cache_data
 def load_reports():
@@ -382,7 +462,7 @@ def set_status(rid, s):
     st.session_state["_status"][rid] = s
 
 # ============================================
-# 👥 المستخدمون + الأقسام
+# 👥 المستخدمون
 # ============================================
 USERS_DB = {
     "user1": {"password": "user123", "role": "user", "name": "Ahmed Al Balushi"},
@@ -491,7 +571,7 @@ def page_login():
     demo_banner()
 
 # ============================================
-# ⚠️ الإبلاغ (User + Visitor)
+# ⚠️ الإبلاغ
 # ============================================
 def page_report():
     topbar()
@@ -556,7 +636,7 @@ def page_report():
     demo_banner()
 
 # ============================================
-# 📋 تقاريري (User - بلاغاته فقط)
+# 📋 تقاريري
 # ============================================
 def page_myreports():
     topbar()
@@ -577,7 +657,7 @@ def page_myreports():
             kv(t("date_time"), sel["Date"])
 
 # ============================================
-# 🔍 تتبع (Visitor)
+# 🔍 تتبع
 # ============================================
 def page_track():
     topbar()
@@ -596,7 +676,7 @@ def page_track():
         st.write(v(row.get("Risk Type", "")))
 
 # ============================================
-# 📋 التقارير (Admin - يرى كل الـ 20 بلاغ)
+# 📋 التقارير (Admin) - ⭐ مع AI ديناميكي
 # ============================================
 def page_reports():
     topbar()
@@ -605,10 +685,10 @@ def page_reports():
     c1, c2 = st.columns([1.25, 1.3])
     with c1, st.container(border=True):
         f1, f2 = st.columns(2)
-        fs = f1.selectbox(t("status"), ["All"] + list(df["Status"].unique()), format_func=v)
-        fc = f2.selectbox(t("risk_type"), ["All"] + RISK_TYPES, format_func=v)
-        rows = df[(fs == "All") | (df["Status"] == fs)]
-        rows = rows[(fc == "All") | (df["Risk Type"] == fc)]
+        fs = f1.selectbox(t("filter_status"), [t("all")] + list(df["Status"].unique()), format_func=v)
+        fc = f2.selectbox(t("filter_cat"), [t("all")] + RISK_TYPES, format_func=v)
+        rows = df[(fs == t("all")) | (df["Status"] == fs)]
+        rows = rows[(fc == t("all")) | (df["Risk Type"] == fc)]
         sel = show_table(rows, "adm_tbl") if len(rows) else None
         if len(rows) == 0:
             st.info(t("no_reports"))
@@ -620,13 +700,22 @@ def page_reports():
             detail_admin(sel)
     demo_banner()
 
+# ⭐ دالة detail_admin المعدّلة - AI يتغير تلقائياً حسب نوع الخطر
 def detail_admin(r):
     rid = r["ID"]
+    risk_type = r.get("Risk Type", "Physical Hazard")
+    
+    # الحصول على بيانات التصنيف من TAXONOMY
+    taxonomy = TAXONOMY.get(risk_type, TAXONOMY["Physical Hazard"])
+    category_code = taxonomy["code"]
+    default_dept = taxonomy["dept"]
+    subtypes = taxonomy["subtypes"]
+    
     a, b = st.columns(2)
     with a:
         st.subheader(t("rep_details"))
         kv(t("risk_title"), r["Title"])
-        kv(t("risk_type"), v(r["Risk Type"]))
+        kv(t("risk_type"), v(risk_type))
         kv(t("loc_dept"), r["Location"])
         kv(t("welcome"), v(r["Reported By"]))
         kv(t("date_time"), r["Date"])
@@ -637,17 +726,64 @@ def detail_admin(r):
             st.image(MAP_PATH, use_container_width=True)
         else:
             st.caption(t("no_image"))
+    
+    # ⭐ قسم AI - يتغير تلقائياً حسب نوع الخطر
     with st.container(border=True):
         st.markdown(f"**🤖 {t('ai_suggest_h')}**")
+        
+        # عرض كود الفئة
+        st.caption(f"**Category Code:** {category_code}")
+        
+        # اختيار الفئة (معبأ مسبقاً بنوع الخطر)
+        selected_cat = st.selectbox(
+            t("category"),
+            RISK_TYPES,
+            index=RISK_TYPES.index(risk_type) if risk_type in RISK_TYPES else 0,
+            format_func=v,
+            key=f"cat{rid}"
+        )
+        
+        # ⭐ الأنواع الفرعية تتغير تلقائياً حسب الفئة المختارة
+        selected_taxonomy = TAXONOMY.get(selected_cat, TAXONOMY["Physical Hazard"])
+        selected_subtypes = selected_taxonomy["subtypes"]
+        
+        selected_sub = st.selectbox(
+            t("subtype"),
+            ["Not specified"] + selected_subtypes,
+            index=0,
+            key=f"sub{rid}"
+        )
+        
+        # Sliders لـ Likelihood و Severity
         x1, x2 = st.columns(2)
-        x1.selectbox(t("risk_type"), RISK_TYPES, format_func=v, key=f"cat{rid}")
         L = x1.slider("Likelihood (1-5)", 1, 5, 3, key=f"L{rid}")
         S = x2.slider("Severity (1-5)", 1, 5, 4, key=f"S{rid}")
-        lvl = "Low" if L * S <= 4 else "Medium" if L * S <= 9 else "High" if L * S <= 16 else "Critical"
-        st.markdown(f"{t('priority')}: {pill(lvl)} **P2** · {t('score')} {L * S}", unsafe_allow_html=True)
+        
+        # حساب مستوى الخطر والأولوية
+        score = L * S
+        if score <= 4:
+            lvl = "Low"
+            priority = "P4"
+        elif score <= 9:
+            lvl = "Medium"
+            priority = "P3"
+        elif score <= 16:
+            lvl = "High"
+            priority = "P2"
+        else:
+            lvl = "Critical"
+            priority = "P1"
+        
+        st.markdown(f"**{t('priority')}:** {pill(lvl)} **{priority}** · {t('score')} {score}", unsafe_allow_html=True)
         st.caption(t("synth_warn"))
+    
+    # ⭐ القسم المسؤول يتغير تلقائياً حسب الفئة المختارة
     depts = ["Health & Safety Office", "Facilities - Electrical", "Facilities & Maintenance", "Equipment Maintenance"]
-    st.selectbox(t("resp_dept"), depts, key=f"dep{rid}")
+    auto_dept_index = depts.index(default_dept) if default_dept in depts else 0
+    
+    st.selectbox(t("resp_dept"), depts, index=auto_dept_index, key=f"dep{rid}")
+    
+    # أزرار الاعتماد والإرجاع
     b1, b2 = st.columns(2)
     if b1.button(t("approve_send"), type="primary", key=f"ap{rid}", disabled=r["Status"] == "Closed"):
         set_status(rid, "Sent to Responsible")
@@ -659,6 +795,8 @@ def detail_admin(r):
         else:
             set_status(rid, "Returned")
             st.rerun()
+    
+    # Stepper
     st.markdown(stepper(r["Status"]), unsafe_allow_html=True)
     st.subheader(t("final_dec"))
     rep = st.session_state["_replies"].get(rid)
@@ -678,7 +816,7 @@ def detail_admin(r):
             st.warning(t("need_reason"))
 
 # ============================================
-# 👥 المستخدمون (Admin)
+# 👥 المستخدمون
 # ============================================
 def page_users():
     topbar()
@@ -719,7 +857,7 @@ def page_users():
     demo_banner()
 
 # ============================================
-# ⚙️ الإعدادات (Admin)
+# ⚙️ الإعدادات
 # ============================================
 def page_settings():
     topbar()
@@ -743,7 +881,7 @@ def page_settings():
     demo_banner()
 
 # ============================================
-# 📥 التقارير المُسندة (Responsible - قسمه فقط)
+# 📥 التقارير المُسندة
 # ============================================
 def page_assigned():
     topbar()
@@ -795,7 +933,7 @@ def respond(r, user, editable, ti):
             st.rerun()
 
 # ============================================
-# 📜 السجل (Responsible - بلاغات قسمه المكتملة)
+# 📜 السجل
 # ============================================
 def page_history():
     topbar()
@@ -812,7 +950,7 @@ def page_history():
         respond(sel, user, editable=False, ti=0)
 
 # ============================================
-# 🧭 التنقل حسب الدور
+# 🧭 التنقل
 # ============================================
 P = st.Page
 u = st.session_state
