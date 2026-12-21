@@ -1,15 +1,16 @@
-import os, io, base64
+import os
 import streamlit as st
 import pandas as pd
 from datetime import date
-from PIL import Image, ImageDraw
 
 # ============================================
 # 🎨 إعدادات الصفحة
 # ============================================
 st.set_page_config(page_title="UTAS Risk Management", page_icon="🛡️", layout="wide")
 
-NAVY, ORANGE = "#13317f", "#f47b20"
+PRIMARY = "#d35400"          # برتقالي غامق
+SECONDARY = "#1a5276"        # أزرق غامق
+SECONDARY_DARK = "#0e3a57"   # أزرق أغمق (hover)
 BG = "#f3f6fb"
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -31,15 +32,11 @@ st.session_state.setdefault("_replies", {})
 # 📚 قاموس الترجمة
 # ============================================
 T = {
-    "sys_name": {"en": "Risk Management System", "ar": "نظام إدارة المخاطر"},
+    "sys_name": {"en": "RISK MANAGEMENT SYSTEM", "ar": "نظام إدارة المخاطر"},
     "org": {"en": "University of Technology and Applied Sciences - Salalah", "ar": "جامعة التقنية والعلوم التطبيقية - صلالة"},
     "login": {"en": "Login", "ar": "تسجيل الدخول"},
     "username": {"en": "Username or Email", "ar": "اسم المستخدم أو البريد"},
     "password": {"en": "Password", "ar": "كلمة المرور"},
-    "role": {"en": "Role", "ar": "الصلاحية"},
-    "role_user": {"en": "User", "ar": "مستخدم"},
-    "role_admin": {"en": "Administrator", "ar": "مدير نظام"},
-    "role_resp": {"en": "Responsible Person", "ar": "شخص مسؤول"},
     "login_btn": {"en": "Login", "ar": "دخول"},
     "forgot": {"en": "Forgot password?", "ar": "نسيت كلمة المرور؟"},
     "forgot_msg": {"en": "Please contact the system administrator.", "ar": "يرجى التواصل مع مدير النظام."},
@@ -68,7 +65,7 @@ T = {
     "cancel": {"en": "Cancel", "ar": "إلغاء"},
     "success": {"en": "Report submitted! Code:", "ar": "تم الإرسال! الكود:"},
     "need_fields": {"en": "Please fill title and description (min 15 chars).", "ar": "الرجاء تعبئة العنوان والوصف (15 حرف)."},
-    "emergency": {"en": "If immediate danger (fire, gas, shock), call emergency FIRST. This is not an emergency line.", "ar": "إذا كان هناك خطر فوري (حريق، غاز، صدمة) اتصل بالطوارئ أولاً."},
+    "emergency": {"en": "⚠️ If immediate danger (fire, gas, shock), call emergency FIRST. This is not an emergency line.", "ar": "⚠️ إذا كان هناك خطر فوري (حريق، غاز، صدمة) اتصل بالطوارئ أولاً."},
     "demo_banner": {"en": "DEMO DATA: sample data, not real incidents.", "ar": "بيانات تجريبية: ليست حوادث حقيقية."},
     "map_title": {"en": "Location on campus (optional)", "ar": "الموقع في الحرم (اختياري)"},
     "map_help": {"en": "Click a building on the map, or choose from the list.", "ar": "اضغط على مبنى في الخريطة أو اختر من القائمة."},
@@ -158,40 +155,49 @@ def css():
  header[data-testid="stHeader"] {{display:none;}}
  .block-container {{padding-top:7rem;}}
 
- .st-key-topbar {{position:fixed;top:0;left:0;right:0;z-index:1000;background:{NAVY};
+ .st-key-topbar {{position:fixed;top:0;left:0;right:0;z-index:1000;background:{PRIMARY};
    padding:.7rem 2rem;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);}}
  .st-key-topbar * {{color:#fff;}}
  .brand {{font-size:2rem;font-weight:800;letter-spacing:1px;}}
  .brand-txt b {{font-size:1.05rem;}} .brand-txt span {{font-size:.8rem;opacity:.95;}}
 
- .st-key-topbar [data-testid="stRadio"] label p {{color:#fff !important;font-size:.95rem;font-weight:700;}}
- .st-key-topbar [data-testid="stRadio"] label {{color:#fff !important;}}
- .st-key-topbar [data-testid="stRadio"] input {{accent-color:{ORANGE};}}
+ .st-key-topbar [data-testid="stSelectbox"] label {{display:none;}}
+ .st-key-topbar [data-baseweb="select"] > div {{
+   background:rgba(255,255,255,.2) !important;color:#fff !important;
+   border:1px solid rgba(255,255,255,.5) !important;border-radius:8px;min-height:38px;}}
+ .st-key-topbar [data-baseweb="select"] span {{color:#fff !important;font-weight:700;}}
+ .st-key-topbar [data-baseweb="select"] svg {{fill:#fff !important;}}
+ 
+ [data-baseweb="menu"] [data-baseweb="option"] {{
+   color:#000 !important;background:#fff !important;}}
+ [data-baseweb="menu"] [data-baseweb="option"]:hover {{
+   background:#f0f0f0 !important;}}
+ [data-baseweb="menu"] span {{color:#000 !important;}}
 
  [data-testid="stSidebar"] {{background:{BG};border-{side}:1px solid #e3e9f5;
    top:4.4rem;height:calc(100vh - 4.4rem);}}
  [data-testid="stSidebarNavLink"] {{border-radius:8px;padding:.7rem 1rem;
    font-weight:600;margin-bottom:6px;}}
  [data-testid="stSidebarNavLink"][aria-current="page"] {{
-   background:{NAVY};border-{side2}:5px solid {ORANGE};}}
+   background:{PRIMARY};border-{side2}:5px solid {SECONDARY};}}
  [data-testid="stSidebarNavLink"][aria-current="page"] span {{color:#fff !important;}}
 
  .stButton > button,.stFormSubmitButton > button {{
-   background:{ORANGE} !important;border-color:{ORANGE} !important;
+   background:{SECONDARY} !important;border-color:{SECONDARY} !important;
    color:#fff !important;font-weight:600;border-radius:8px;transition:all .2s;}}
  .stButton > button:hover,.stFormSubmitButton > button:hover {{
-   background:#c86a18 !important;transform:translateY(-1px);}}
+   background:{SECONDARY_DARK} !important;transform:translateY(-1px);}}
  .stButton button[kind="tertiary"] {{background:transparent !important;
-   color:{NAVY} !important;border:none;}}
+   color:{PRIMARY} !important;border:none;}}
 
- h1 {{color:{NAVY} !important;}}
- h2,h3 {{color:{NAVY};}}
+ h1 {{color:{PRIMARY} !important;}}
+ h2,h3 {{color:{SECONDARY};}}
 
- .alert {{border-{side}:5px solid #c62828;background:#fdecea;padding:12px 16px;
-   border-radius:6px;margin:8px 0;color:#611a15;font-weight:600;}}
+ .alert {{border-{side}:5px solid #c0392b;background:#e74c3c;padding:12px 16px;
+   border-radius:6px;margin:8px 0;color:#fff;font-weight:600;}}
  .demo {{background:#fff4e5;border:1px solid #ffb74d;padding:6px 12px;border-radius:8px;
    font-size:.85rem;color:#5d4037;margin-top:16px;}}
- .lbl {{font-weight:700;font-size:.85rem;margin-top:.5rem;color:{NAVY};}}
+ .lbl {{font-weight:700;font-size:.85rem;margin-top:.5rem;color:{PRIMARY};}}
  .val {{font-size:.9rem;color:#333;}}
 
  .stepper {{display:flex;justify-content:space-between;margin:16px 0;position:relative;}}
@@ -200,8 +206,8 @@ def css():
  .stepper div {{text-align:center;font-size:.78rem;flex:1;position:relative;z-index:1;}}
  .stepper i {{display:flex;width:32px;height:32px;border-radius:50%;margin:0 auto 5px;
    align-items:center;justify-content:center;font-style:normal;font-weight:700;
-   border:2.5px solid {NAVY};background:#fff;color:{NAVY};}}
- .stepper .on i {{background:{NAVY};color:#fff;}}
+   border:2.5px solid {PRIMARY};background:#fff;color:{PRIMARY};}}
+ .stepper .on i {{background:{PRIMARY};color:#fff;}}
  .pill {{display:inline-block;padding:2px 12px;border-radius:12px;color:#fff;
    font-weight:600;font-size:.85rem;}}
  .chip {{display:inline-block;padding:3px 14px;border-radius:14px;font-weight:600;
@@ -210,7 +216,7 @@ def css():
 """
 st.markdown(css(), unsafe_allow_html=True)
 
-CHIP = {"New": ("#e3f0ff", "#1a5fb4"), "Sent to Responsible": ("#dbe9ff", "#13317f"),
+CHIP = {"New": ("#e3f0ff", "#1a5fb4"), "Sent to Responsible": ("#dbe9ff", "#d35400"),
         "In Progress": ("#ffe9d6", "#c25e00"), "Done": ("#dff5e3", "#1e7a34"),
         "Closed": ("#e6e8ec", "#444"), "Returned": ("#fde2e1", "#b3261e")}
 LEVEL_COLOR = {"Low": "#2e8b57", "Medium": "#e0a800", "High": "#e8710a", "Critical": "#c62828"}
@@ -230,98 +236,34 @@ def stepper(s):
         f'<div class="{"on" if i+1<=n else ""}"><i>{i+1}</i>{names[i]}</div>' for i in range(4)) + "</div>"
 
 # ============================================
-# 🗺️ مواقع المباني على الخريطة (إحداثيات نسبية 0-1)
-# ============================================
-PLACES = [
-    {"id": 1, "name": "Administration & Finance (Bldg. #1)", "x": 0.45, "y": 0.30},
-    {"id": 2, "name": "Business Studies Building (BUSS.)", "x": 0.55, "y": 0.25},
-    {"id": 3, "name": "Career Guidance Building", "x": 0.35, "y": 0.45},
-    {"id": 4, "name": "Chemical & Petrochemical Eng.", "x": 0.60, "y": 0.40},
-    {"id": 5, "name": "Civil & Architecture Eng. (CIVL)", "x": 0.50, "y": 0.55},
-    {"id": 6, "name": "Electrical & Electronic Eng. (ELEC.)", "x": 0.65, "y": 0.50},
-    {"id": 7, "name": "Information Technology Building (I.T.)", "x": 0.40, "y": 0.60},
-    {"id": 8, "name": "Library (inside I.T. Building)", "x": 0.50, "y": 0.70},
-    {"id": 9, "name": "Mechanical Workshop", "x": 0.30, "y": 0.50},
-    {"id": 10, "name": "Multi-Purpose Building", "x": 0.70, "y": 0.35},
-]
-
-def render_map(highlight_id=None):
-    """رسم الخريطة مع دوائر مرقمة + إبراز المبنى المختار"""
-    if not os.path.exists(MAP_PATH):
-        return None
-    img = Image.open(MAP_PATH).convert("RGB")
-    draw = ImageDraw.Draw(img)
-    w, h = img.size
-    for p in PLACES:
-        cx, cy = int(p["x"] * w), int(p["y"] * h)
-        is_sel = (p["id"] == highlight_id)
-        r = 28 if is_sel else 16
-        color = "#c62828" if is_sel else ORANGE
-        draw.ellipse([cx-r, cy-r, cx+r, cy+r], fill=color, outline="white", width=3)
-        text = str(p["id"])
-        bbox = draw.textbbox((0, 0), text)
-        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-        draw.text((cx - tw//2, cy - th//2 - 3), text, fill="white")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return base64.b64encode(buf.getvalue()).decode()
-
-def campus_map_picker():
-    st.markdown(f"**📍 {t('map_title')}**")
-    st.caption(t("map_help"))
-    options = ["Not specified"] + [f"{p['id']} - {p['name']}" for p in PLACES]
-    selected = st.selectbox("Building", options, label_visibility="collapsed", key="map_b")
-    hid = None
-    if selected != "Not specified":
-        hid = int(selected.split(" - ")[0])
-    b64 = render_map(hid)
-    if b64:
-        st.markdown(f'<img src="data:image/png;base64,{b64}" style="width:100%;border-radius:12px;border:2px solid {NAVY};">', unsafe_allow_html=True)
-        if hid:
-            p = next(x for x in PLACES if x["id"] == hid)
-            st.success(f"📍 **{p['id']} - {p['name']}**")
-    else:
-        st.info("🗺️ Place campus_map.png in assets/ folder")
-    return selected
-
-# ============================================
-# 📊 البيانات - ✅ كل القوائم 20 عنصر
+# 📊 البيانات - ✅ تم إصلاح عدد العناصر (20 عنصر)
 # ============================================
 @st.cache_data
 def load_reports():
-    titles = ["Strong fumes in the lab", "Fire extinguisher missing", "Exposed wires",
-              "Storage room messy", "Wires hanging from ceiling", "Lathe machine broken",
-              "Emergency exit blocked", "Chemical spill in lab", "Smoke detector not working",
-              "Broken tile on walkway", "Poor lighting in stairs", "Wet floor after AC leak",
-              "Cables on floor", "Chemical spill on bench", "Gas smell near storage",
-              "Overloaded socket", "AC not working", "Wet floor in corridor",
-              "Rust on equipment", "Waste bin overflowing"]
-    types = ["Chemical Hazard", "Fire Hazard", "Electrical Hazard", "Poor Housekeeping",
-             "Electrical Hazard", "Equipment Damage", "Fire Hazard", "Chemical Hazard",
-             "Fire Hazard", "Physical Hazard", "Physical Hazard", "Physical Hazard",
-             "Poor Housekeeping", "Chemical Hazard", "Fire Hazard", "Electrical Hazard",
-             "Physical Hazard", "Physical Hazard", "Equipment Damage", "Poor Housekeeping"]
-    locs = ["Business Studies", "Civil Engineering", "IT Building", "Administration",
-            "IT Building", "Career Guidance", "Multi-Purpose", "Administration",
-            "Mechanical Workshop", "Chemical Eng.", "Administration", "Library",
-            "Multi-Purpose", "Administration", "Career Guidance", "Library",
-            "Library", "Electrical Eng.", "IT Building", "Administration"]
-    dates = [f"{i} Dec 2026" for i in range(20, 0, -1)]
-    statuses = ["Done", "New", "Sent to Responsible", "New", "New", "New", "Done", "Closed",
-                "In Progress", "New", "Done", "Closed", "Sent to Responsible", "Sent to Responsible",
-                "Done", "New", "Done", "New", "Closed", "Closed"]
-    
-    # ✅ التحقق من الأطوال
-    assert len(titles) == len(types) == len(locs) == len(dates) == len(statuses) == 20
-    
     return pd.DataFrame({
         "ID": [f"RPT-DEMO-{i:03d}" for i in range(1, 21)],
-        "Title": titles,
-        "Risk Type": types,
-        "Location": locs,
+        "Title": ["Strong fumes in the lab", "Fire extinguisher missing", "Exposed wires",
+                  "Storage room messy", "Wires hanging from ceiling", "Lathe machine broken",
+                  "Emergency exit blocked", "Chemical spill in lab", "Smoke detector not working",
+                  "Broken tile on walkway", "Poor lighting in stairs", "Wet floor after AC leak",
+                  "Cables on floor", "Chemical spill on bench", "Gas smell near storage",
+                  "Overloaded socket", "AC not working", "Wet floor in corridor",
+                  "Rust on equipment", "Waste bin overflowing"],
+        "Risk Type": ["Chemical Hazard", "Fire Hazard", "Electrical Hazard", "Poor Housekeeping",
+                      "Electrical Hazard", "Equipment Damage", "Fire Hazard", "Chemical Hazard",
+                      "Fire Hazard", "Physical Hazard", "Physical Hazard", "Physical Hazard",
+                      "Poor Housekeeping", "Chemical Hazard", "Fire Hazard", "Electrical Hazard",
+                      "Physical Hazard", "Physical Hazard", "Equipment Damage", "Poor Housekeeping"],
+        "Location": ["Business Studies", "Civil Engineering", "IT Building", "Administration",
+                     "IT Building", "Career Guidance", "Multi-Purpose", "Administration",
+                     "Mechanical Workshop", "Chemical Eng.", "Administration", "Library",
+                     "Multi-Purpose", "Administration", "Career Guidance", "Library",
+                     "Library", "Electrical Eng.", "IT Building", "Administration"],
         "Reported By": ["Visitor"] * 20,
-        "Date": dates,
-        "Status": statuses
+        "Date": [f"{i} Dec 2026" for i in range(20, 0, -1)],  # ✅ 20 عنصر
+        "Status": ["Done", "New", "Sent to Responsible", "New", "New", "New", "Done", "Closed",
+                   "In Progress", "New", "Done", "Closed", "Sent to Responsible", "Sent to Responsible",
+                   "Done", "New", "Done", "New", "Closed", "Closed"]
     })
 
 def get_all_reports():
@@ -350,6 +292,9 @@ USERS_DB = {
 }
 DEPT_RISKS = {"elec": ["Electrical Hazard"], "hse": ["Chemical Hazard", "Fire Hazard"],
               "maint": ["Poor Housekeeping", "Physical Hazard"], "equip": ["Equipment Damage"]}
+BUILDINGS = ["Administration & Finance", "Business Studies", "Career Guidance",
+             "Chemical & Petrochemical Eng.", "Civil & Architecture Eng.", "Electrical & Electronic Eng.",
+             "Information Technology Building", "Library", "Mechanical Workshop", "Multi-Purpose Building"]
 
 # ============================================
 # 🖼️ الشريط العلوي
@@ -361,10 +306,10 @@ def topbar():
             st.markdown(f'<span class="brand">UTAS</span> <span class="brand-txt">'
                         f'<b>{t("sys_name")}</b><br><span>{t("org")}</span></span>', unsafe_allow_html=True)
         with c2:
-            pick = st.radio("lang", ["EN", "عربي"], horizontal=True,
-                            label_visibility="collapsed",
-                            index=0 if st.session_state.lang == "en" else 1)
-            newl = "ar" if pick == "عربي" else "en"
+            pick = st.selectbox("lang", ["EN", "ع"],
+                                index=0 if st.session_state.lang == "en" else 1,
+                                label_visibility="collapsed", key="lang_sel")
+            newl = "ar" if pick == "ع" else "en"
             if newl != st.session_state.lang:
                 st.session_state.lang = newl
                 st.rerun()
@@ -388,7 +333,7 @@ def show_table(df, key):
     for c in ["Risk Type", "Reported By", "Status"]:
         if c in out.columns:
             out[c] = out[c].map(v)
-    ev = st.dataframe(out, hide_index=True, use_container_width=True,
+    ev = st.dataframe(out, hide_index=True, width="stretch",
                       on_select="rerun", selection_mode="single-row", key=key)
     st.caption(f"{t('showing')} {len(out)} {t('reports_word')}")
     idx = ev.selection.rows
@@ -405,45 +350,50 @@ def page_login():
     c1, c2 = st.columns([1.1, 1], vertical_alignment="center")
     with c1:
         if os.path.exists(LOGO_PATH):
-            st.image(LOGO_PATH, use_container_width=True)
+            st.image(LOGO_PATH, width="stretch")
         else:
-            st.markdown(f"<h1 style='color:{NAVY}'>🏛️ {t('org')}</h1>", unsafe_allow_html=True)
+            st.markdown(f"<h1 style='color:{PRIMARY}'>🏛️ {t('org')}</h1>", unsafe_allow_html=True)
     with c2:
         with st.container(border=True):
             st.subheader(t("login"))
             with st.form("login", border=False):
                 un = st.text_input(t("username"))
                 pw = st.text_input(t("password"), type="password")
-                role = st.selectbox(t("role"), ["user", "admin", "responsible"],
-                                    format_func=lambda x: {"user": t("role_user"), "admin": t("role_admin"), "responsible": t("role_resp")}[x])
-                go = st.form_submit_button(t("login_btn"), type="primary", use_container_width=True)
+                go = st.form_submit_button(t("login_btn"), type="primary", width="stretch")
             if go:
-                if un in USERS_DB and USERS_DB[un]["password"] == pw and USERS_DB[un]["role"] == role:
+                if un in USERS_DB and USERS_DB[un]["password"] == pw:
                     st.session_state.logged = True
                     st.session_state.user = un
-                    st.session_state.role = role
+                    st.session_state.role = USERS_DB[un]["role"]
                     st.session_state.name = USERS_DB[un]["name"]
                     st.rerun()
                 else:
-                    st.error("⚠️ Invalid username/password or role mismatch")
+                    st.error("⚠️ Invalid username or password")
             if st.button(t("forgot"), type="tertiary"):
                 st.info(t("forgot_msg"))
-            if st.button(t("visitor_btn"), use_container_width=True):
+            if st.button(t("visitor_btn"), width="stretch"):
                 st.session_state["guest"] = True
                 st.rerun()
     st.caption(t("demo"))
     demo_banner()
 
 # ============================================
-# ⚠️ الإبلاغ + الخريطة التفاعلية
+# ⚠️ الإبلاغ
 # ============================================
 def page_report():
     topbar()
     st.title(t("report"))
     left, right = st.columns([3, 1])
     with left, st.container(border=True):
-        st.markdown(f'<div class="alert">⚠️ {t("emergency")}</div>', unsafe_allow_html=True)
-        building = campus_map_picker()
+        st.markdown(f'<div class="alert">{t("emergency")}</div>', unsafe_allow_html=True)
+        st.markdown(f"**📍 {t('map_title')}**")
+        st.caption(t("map_help"))
+        if os.path.exists(MAP_PATH):
+            st.image(MAP_PATH, width="stretch")
+        else:
+            st.info("🗺️ campus_map.png")
+        st.markdown(f"**{t('choose_list')}**")
+        building = st.selectbox("b", ["Not specified"] + BUILDINGS, label_visibility="collapsed", key="map_b")
         with st.form("report_form"):
             title = st.text_input(t("risk_title"))
             rtype = st.selectbox(t("risk_type"), [None] + RISK_TYPES,
@@ -458,17 +408,8 @@ def page_report():
             st.caption(t("privacy"))
             photo = st.file_uploader(t("attach"), type=["png", "jpg", "jpeg"])
             with st.expander(t("more_details")):
-                c1, c2 = st.columns(2)
-                c1.selectbox("Floor", ["Ground", "1", "2", "3"])
-                c2.selectbox("Location type", ["Lab", "Office", "Corridor", "Workshop", "Other"])
-                c1.selectbox("People exposed", ["Unknown", "1-5", "6-20", "21-50", "50+"])
-                c2.selectbox("Frequency", ["Unknown", "Rarely", "Sometimes", "Often"])
-                c1.selectbox("Injury?", ["No", "Yes", "Unknown"])
-                c2.selectbox("Hazard active?", ["No", "Yes", "Unknown"])
-                c1.selectbox("Urgency", ["Normal", "High", "Immediate"])
-                c2.selectbox("Existing controls?", ["Unknown", "Yes", "No"])
-                c1.selectbox("Likelihood (1-5)", ["Not sure", 1, 2, 3, 4, 5])
-                c2.selectbox("Severity (1-5)", ["Not sure", 1, 2, 3, 4, 5])
+                st.selectbox("Floor", ["Ground", "1", "2", "3"])
+                st.selectbox("Urgency", ["Low", "Medium", "High", "Immediate"])
             b1, b2, _ = st.columns([1.2, 1, 3])
             ok = b1.form_submit_button(t("submit"), type="primary")
             b2.form_submit_button(t("cancel"))
@@ -502,7 +443,11 @@ def page_myreports():
     topbar()
     st.title(t("my_reports"))
     df = get_all_reports()
-    sel = show_table(df, "myrep")
+    mine = df[df["Reported By"] == "Visitor"]
+    if len(mine) == 0:
+        st.info(t("no_reports"))
+        return
+    sel = show_table(mine, "myrep")
     if sel is not None:
         with st.container(border=True):
             st.subheader(sel["Title"])
@@ -569,11 +514,11 @@ def detail_admin(r):
     with b:
         st.subheader(t("img_prev"))
         if os.path.exists(MAP_PATH):
-            st.image(MAP_PATH, use_container_width=True)
+            st.image(MAP_PATH, width="stretch")
         else:
             st.caption(t("no_image"))
     with st.container(border=True):
-        st.markdown(f"**🤖 AI Suggested Category and Priority (editable)**")
+        st.markdown(f"**🤖 AI Suggested**")
         x1, x2 = st.columns(2)
         x1.selectbox(t("risk_type"), RISK_TYPES, format_func=v, key=f"cat{rid}")
         L = x2.slider("Likelihood (1-5)", 1, 5, 3, key=f"L{rid}")
@@ -622,7 +567,7 @@ def page_users():
         st.session_state["_users"] = pd.DataFrame([
             {"Name": u["name"], "Username": k, "Role": u["role"].capitalize(),
              "Responsible Department": u.get("dept", "-")} for k, u in USERS_DB.items()])
-    ev = st.dataframe(st.session_state["_users"], hide_index=True, use_container_width=True,
+    ev = st.dataframe(st.session_state["_users"], hide_index=True, width="stretch",
                       on_select="rerun", selection_mode="single-row", key="utbl")
     if ev.selection.rows and st.button(t("del_user")):
         i = ev.selection.rows[0]
@@ -670,7 +615,7 @@ def page_settings():
         st.warning(t("synth_warn"))
         df = get_all_reports()
         st.metric("Verified rows", len(df[df["Status"] == "Closed"]))
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
         st.download_button(t("download"), df.to_csv(index=False).encode(), "risk_reports.csv")
         c1, c2 = st.columns(2)
         c1.button(t("train_verified"))
@@ -749,7 +694,6 @@ def page_history():
 # ============================================
 # 🧭 التنقل
 # ============================================
-css()
 P = st.Page
 u = st.session_state
 if u.get("logged") and u.get("role") == "admin":
