@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import pandas as pd
 from datetime import date
@@ -7,538 +8,712 @@ from datetime import date
 # ============================================
 st.set_page_config(page_title="UTAS Risk Management", page_icon="🛡️", layout="wide")
 
-# ألوان UTAS الرسمية
-NAVY = "#13317f"
-ORANGE = "#f47b20"
+PRIMARY = "#d35400"          # برتقالي غامق
+SECONDARY = "#1a5276"        # أزرق غامق
+SECONDARY_DARK = "#0e3a57"   # أزرق أغمق (hover)
 BG = "#f3f6fb"
 
+BASE = os.path.dirname(os.path.abspath(__file__))
+LOGO_PATH = os.path.join(BASE, "assets", "utas_logo.png")
+MAP_PATH = os.path.join(BASE, "assets", "campus_map.png")
+
 # ============================================
-# 🌐 تهيئة اللغة والدخول
+# 🌐 تهيئة الحالة
 # ============================================
 if "lang" not in st.session_state:
     st.session_state.lang = "en"
 if "logged" not in st.session_state:
     st.session_state.logged = False
+st.session_state.setdefault("_new_reports", [])
+st.session_state.setdefault("_status", {})
+st.session_state.setdefault("_replies", {})
 
 # ============================================
 # 📚 قاموس الترجمة (مختصر)
 # ============================================
 T = {
-    "sys_name": {"en": "UTAS Risk Management System", "ar": "نظام إدارة المخاطر"},
-    "org": {"en": "University of Technology and Applied Sciences - Salalah", "ar": "جامعة العلوم التطبيقية والتقنية - صلالة"},
+    "sys_name": {"en": "RISK MANAGEMENT SYSTEM", "ar": "نظام إدارة المخاطر"},
+    "org": {"en": "University of Technology and Applied Sciences - Salalah", "ar": "جامعة التقنية والعلوم التطبيقية - صلالة"},
     "login": {"en": "Login", "ar": "تسجيل الدخول"},
     "username": {"en": "Username or Email", "ar": "اسم المستخدم أو البريد"},
     "password": {"en": "Password", "ar": "كلمة المرور"},
-    "role": {"en": "Role", "ar": "الصلاحية"},
     "login_btn": {"en": "Login", "ar": "دخول"},
-    "demo": {"en": "💡 Demo: user1/user123 · admin/admin123 · elec/resp123", "ar": "💡 للتجربة: user1/user123 · admin/admin123 · elec/resp123"},
+    "forgot": {"en": "Forgot password?", "ar": "نسيت كلمة المرور؟"},
+    "forgot_msg": {"en": "Please contact the system administrator.", "ar": "يرجى التواصل مع مدير النظام."},
+    "visitor_btn": {"en": "Report a risk without logging in (visitor)", "ar": "الإبلاغ عن خطر دون تسجيل (زائر)"},
+    "demo": {"en": "Demo: user1/user123 · admin/admin123 · elec/resp123", "ar": "للتجربة: user1/user123 · admin/admin123 · elec/resp123"},
     "welcome": {"en": "Welcome", "ar": "مرحباً"},
-    "dashboard": {"en": "📊 Dashboard", "ar": "📊 لوحة التحكم"},
-    "report": {"en": "⚠️ Report a Risk", "ar": "⚠️ إبلاغ عن خطر"},
-    "my_reports": {"en": "📋 My Reports", "ar": "📋 تقاريري"},
-    "reports": {"en": "📋 Reports", "ar": "📋 التقارير"},
-    "assigned": {"en": "📥 Assigned Reports", "ar": "📥 التقارير المُسندة"},
-    "users": {"en": "👥 Users", "ar": "👥 المستخدمون"},
-    "history": {"en": "📜 History", "ar": "📜 السجل"},
-    "settings": {"en": "⚙️ Settings", "ar": "⚙️ الإعدادات"},
-    "logout": {"en": "🚪 Logout", "ar": "🚪 خروج"},
-    "total": {"en": "Total Reports", "ar": "إجمالي التقارير"},
-    "new": {"en": "New", "ar": "جديد"},
-    "progress": {"en": "In Progress", "ar": "قيد المعالجة"},
-    "resolved": {"en": "Resolved", "ar": "تم الحل"},
+    "report": {"en": "Report a Risk", "ar": "إبلاغ عن خطر"},
+    "my_reports": {"en": "My Reports", "ar": "تقاريري"},
+    "reports": {"en": "Reports", "ar": "التقارير"},
+    "assigned": {"en": "Assigned Reports", "ar": "التقارير المُسندة"},
+    "history": {"en": "History", "ar": "السجل"},
+    "track": {"en": "Track", "ar": "تتبع"},
+    "users": {"en": "Users", "ar": "المستخدمون"},
+    "settings": {"en": "Settings", "ar": "الإعدادات"},
+    "logout": {"en": "Logout", "ar": "خروج"},
     "risk_title": {"en": "Risk Title", "ar": "عنوان الخطر"},
     "risk_type": {"en": "Risk Type", "ar": "نوع الخطر"},
-    "location": {"en": "Location / Department", "ar": "الموقع / القسم"},
-    "date": {"en": "Date", "ar": "التاريخ"},
-    "description": {"en": "Description", "ar": "الوصف"},
-    "submit": {"en": "✅ Submit Report", "ar": "✅ إرسال التقرير"},
-    "cancel": {"en": "❌ Cancel", "ar": "❌ إلغاء"},
-    "success": {"en": "✅ Report submitted!", "ar": "✅ تم الإرسال!"},
-    "role_user": {"en": "User", "ar": "مستخدم"},
-    "role_admin": {"en": "Administrator", "ar": "مدير نظام"},
-    "role_resp": {"en": "Responsible Person", "ar": "شخص مسؤول"},
-    "campus_map": {"en": "🗺️ Location on campus (optional)", "ar": "🗺️ الموقع في الحرم (اختياري)"},
-    "map_hint": {"en": "Click a numbered building on the map, or choose from the list.", "ar": "اضغط على مبنى مرقّم في الخريطة أو اختر من القائمة."},
-    "additional": {"en": "Additional details (helps the AI)", "ar": "تفاصيل إضافية (تساعد الذكاء الاصطناعي)"},
-    "floor": {"en": "Floor", "ar": "الطابق"},
-    "people": {"en": "People exposed", "ar": "عدد الأشخاص المعرضين"},
-    "urgency": {"en": "Urgency", "ar": "الاستعجال"},
+    "ai_suggest": {"en": "Not sure - let the AI suggest", "ar": "غير متأكد - دع الذكاء يقترح"},
+    "loc_dept": {"en": "Location / Department", "ar": "الموقع / القسم"},
+    "date_time": {"en": "Date and Time", "ar": "التاريخ والوقت"},
+    "risk_desc": {"en": "Risk Description", "ar": "وصف الخطر"},
+    "privacy": {"en": "Do not write names in the description.", "ar": "لا تكتب أسماء في الوصف."},
+    "attach": {"en": "Attach Image (Optional)", "ar": "إرفاق صورة (اختياري)"},
+    "more_details": {"en": "Additional details (helps the AI)", "ar": "تفاصيل إضافية (تساعد الذكاء)"},
+    "submit": {"en": "Submit Report", "ar": "إرسال التقرير"},
+    "cancel": {"en": "Cancel", "ar": "إلغاء"},
+    "success": {"en": "Report submitted! Code:", "ar": "تم الإرسال! الكود:"},
+    "need_fields": {"en": "Please fill title and description (min 15 chars).", "ar": "الرجاء تعبئة العنوان والوصف (15 حرف)."},
+    "emergency": {"en": "⚠️ If immediate danger (fire, gas, shock), call emergency FIRST. This is not an emergency line.", "ar": "⚠️ إذا كان هناك خطر فوري (حريق، غاز، صدمة) اتصل بالطوارئ أولاً."},
+    "demo_banner": {"en": "DEMO DATA: sample data, not real incidents.", "ar": "بيانات تجريبية: ليست حوادث حقيقية."},
+    "map_title": {"en": "Location on campus (optional)", "ar": "الموقع في الحرم (اختياري)"},
+    "map_help": {"en": "Click a building on the map, or choose from the list.", "ar": "اضغط على مبنى في الخريطة أو اختر من القائمة."},
+    "choose_list": {"en": "Or choose from the list", "ar": "أو اختر من القائمة"},
+    "tab_new": {"en": "New", "ar": "جديد"},
+    "tab_prog": {"en": "In Progress", "ar": "قيد المعالجة"},
+    "tab_done": {"en": "Done", "ar": "مكتمل"},
+    "no_reports": {"en": "No reports match.", "ar": "لا توجد تقارير."},
+    "showing": {"en": "Showing", "ar": "عرض"},
+    "reports_word": {"en": "reports", "ar": "تقارير"},
+    "assigned_title": {"en": "Assigned Report", "ar": "التقرير المُسند"},
+    "rep_details": {"en": "Report Details", "ar": "تفاصيل البلاغ"},
+    "img_prev": {"en": "Image Preview", "ar": "معاينة الصورة"},
+    "no_image": {"en": "No image attached", "ar": "لا توجد صورة"},
+    "your_response": {"en": "Your Response", "ar": "ردك"},
+    "solution": {"en": "Solution / Actions Taken", "ar": "الحل / الإجراءات"},
+    "status": {"en": "Status", "ar": "الحالة"},
+    "exp_date": {"en": "Expected Completion Date", "ar": "تاريخ الانتهاء"},
+    "evidence": {"en": "Attach Evidence (Optional)", "ar": "إرفاق دليل (اختياري)"},
+    "send_admin": {"en": "Send to Admin", "ar": "إرسال للإدارة"},
+    "sent_ok": {"en": "Response sent!", "ar": "تم الإرسال!"},
+    "need_sol": {"en": "Please write the solution first.", "ar": "الرجاء كتابة الحل أولاً."},
+    "priority": {"en": "Priority", "ar": "الأولوية"},
+    "score": {"en": "Risk score", "ar": "درجة الخطر"},
+    "resp_dept": {"en": "Responsible Department", "ar": "القسم المسؤول"},
+    "return_note": {"en": "Reason for returning", "ar": "سبب الإرجاع"},
+    "approve_send": {"en": "Approve and Send", "ar": "اعتماد وإرسال"},
+    "return_user": {"en": "Return to User", "ar": "إرجاع للمستخدم"},
+    "need_reason": {"en": "Please enter a reason.", "ar": "الرجاء إدخال السبب."},
+    "final_dec": {"en": "Final Decision", "ar": "القرار النهائي"},
+    "no_reply": {"en": "No reply yet.", "ar": "لا يوجد رد."},
+    "close_report": {"en": "Close Report", "ar": "إغلاق البلاغ"},
+    "more_action": {"en": "Request More Action", "ar": "طلب إجراء إضافي"},
+    "add_user": {"en": "Add user", "ar": "إضافة مستخدم"},
+    "del_user": {"en": "Delete selected user", "ar": "حذف المستخدم"},
+    "create": {"en": "Create", "ar": "إنشاء"},
+    "full_name": {"en": "Full name", "ar": "الاسم الكامل"},
+    "uname": {"en": "Username", "ar": "اسم المستخدم"},
+    "created_ok": {"en": "User created!", "ar": "تم الإنشاء!"},
+    "need_all": {"en": "Please fill all fields.", "ar": "الرجاء تعبئة كل الحقول."},
+    "ai_model": {"en": "AI model & training data", "ar": "نموذج الذكاء وبيانات التدريب"},
+    "ai_note": {"en": "Only verified reports should be used for training.", "ar": "يجب استخدام التقارير المحققة فقط."},
+    "synth_warn": {"en": "Trained on SYNTHETIC data. Do not quote as real accuracy.", "ar": "تم التدريب على بيانات تجريبية. لا تعتبرها دقة حقيقية."},
+    "download": {"en": "Download Excel", "ar": "تنزيل Excel"},
+    "train_verified": {"en": "Train on verified data", "ar": "تدريب على بيانات محققة"},
+    "train_syn": {"en": "Re-train on synthetic", "ar": "إعادة التدريب"},
+    "track_title": {"en": "Track a report", "ar": "تتبع تقرير"},
+    "track_code": {"en": "Tracking code", "ar": "كود التتبع"},
+    "not_found": {"en": "Report not found.", "ar": "التقرير غير موجود."},
+    "step1": {"en": "Submitted", "ar": "مُقدَّم"},
+    "step2": {"en": "Admin Approval", "ar": "اعتماد الإدارة"},
+    "step3": {"en": "Responsible Action", "ar": "إجراء المسؤول"},
+    "step4": {"en": "Final Decision", "ar": "القرار النهائي"},
 }
 
-def t(key):
-    return T.get(key, {}).get(st.session_state.lang, key)
+def t(k):
+    return T.get(k, {}).get(st.session_state.lang, k)
+
+V = {"New": "جديد", "Sent to Responsible": "أُرسل", "In Progress": "قيد المعالجة",
+     "Done": "مكتمل", "Closed": "مغلق", "Returned": "مُعاد",
+     "Chemical Hazard": "خطر كيميائي", "Fire Hazard": "خطر حريق",
+     "Electrical Hazard": "خطر كهربائي", "Equipment Damage": "تلف معدات",
+     "Poor Housekeeping": "سوء نظافة", "Physical Hazard": "خطر فيزيائي", "Visitor": "زائر"}
+
+def v(x):
+    return V.get(x, x) if st.session_state.lang == "ar" else x
+
+RISK_TYPES = ["Electrical Hazard", "Chemical Hazard", "Fire Hazard",
+              "Physical Hazard", "Poor Housekeeping", "Equipment Damage"]
 
 # ============================================
-# 💄 CSS مبسّط (مع إصلاح لون اللغة)
+# 💄 CSS - مع إصلاح لون Dropdown
 # ============================================
-def get_css():
-    rtl = "rtl" if st.session_state.lang == "ar" else "ltr"
+def css():
+    rtl = st.session_state.lang == "ar"
+    dir_ = "rtl" if rtl else "ltr"
+    align = "right" if rtl else "left"
+    side = "right" if rtl else "left"
+    side2 = "left" if rtl else "right"
     return f"""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
-    * {{ font-family: 'Cairo', sans-serif; }}
-    html, body, [data-testid="stAppViewContainer"] {{ direction: {rtl}; }}
-    [data-testid="stAppViewContainer"] {{ background: {BG}; }}
-    
-    /* الشريط العلوي */
-    .header {{
-        background: {NAVY}; color: white; padding: 18px 30px;
-        border-radius: 12px; margin-bottom: 20px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    }}
-    .header h1 {{ color: white; margin: 0; font-size: 1.5rem; }}
-    .header p {{ margin: 5px 0 0; opacity: 0.9; font-size: 0.9rem; }}
-    
-    /* بطاقات الإحصائيات */
-    .card {{
-        background: white; padding: 20px; border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        border-bottom: 4px solid {ORANGE};
-        text-align: center;
-    }}
-    .card h3 {{ color: #666; font-size: 0.9rem; margin: 0; }}
-    .card h1 {{ color: {NAVY}; font-size: 2.2rem; margin: 10px 0 0; }}
-    
-    /* الأزرار برتقالية */
-    .stButton > button, .stFormSubmitButton > button {{
-        background: {ORANGE}; color: white; border: none;
-        border-radius: 8px; font-weight: 600;
-    }}
-    
-    /* ⭐ إصلاح: لون خط اللغة أسود واضح */
-    .stSelectbox label, .stSelectbox div[data-baseweb="select"] {{
-        color: #000 !important;
-    }}
-    .stSelectbox div[data-baseweb="select"] > div {{
-        color: #000 !important;
-        font-weight: 600;
-    }}
-    
-    /* شارات الحالة */
-    .chip {{
-        display: inline-block; padding: 4px 14px;
-        border-radius: 20px; font-weight: 600; font-size: 0.82rem;
-        color: white;
-    }}
-    
-    /* تنبيه الطوارئ */
-    .alert {{
-        border-left: 5px solid #c62828; background: #fdecea;
-        padding: 12px 16px; border-radius: 8px;
-        color: #611a15; margin-bottom: 15px;
-    }}
-    
-    /* الخريطة */
-    .map-box {{
-        background: white; padding: 15px; border-radius: 12px;
-        border: 2px solid {NAVY}; text-align: center;
-    }}
-    .map-label {{
-        background: {ORANGE}; color: white; padding: 8px 16px;
-        border-radius: 8px; display: inline-block; margin-top: 10px;
-        font-weight: 700;
-    }}
-    
-    h1, h2, h3 {{ color: {NAVY}; }}
+ @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+ * {{font-family:'Cairo',sans-serif;}}
+ html,body,[data-testid="stAppViewContainer"],[data-testid="stSidebar"],.block-container {{
+   direction:{dir_};text-align:{align};}}
+ [data-testid="stAppViewContainer"] {{background:{BG};}}
+ header[data-testid="stHeader"] {{display:none;}}
+ .block-container {{padding-top:7rem;}}
+
+ /* الشريط العلوي */
+ .st-key-topbar {{position:fixed;top:0;left:0;right:0;z-index:1000;background:{PRIMARY};
+   padding:.7rem 2rem;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);}}
+ .st-key-topbar * {{color:#fff;}}
+ .brand {{font-size:2rem;font-weight:800;letter-spacing:1px;}}
+ .brand-txt b {{font-size:1.05rem;}} .brand-txt span {{font-size:.8rem;opacity:.95;}}
+
+ /* ✅ إصلاح: Dropdown اللغة - نص أبيض في الشريط، أسود عند الفتح */
+ .st-key-topbar [data-testid="stSelectbox"] label {{display:none;}}
+ .st-key-topbar [data-baseweb="select"] > div {{
+   background:rgba(255,255,255,.2) !important;color:#fff !important;
+   border:1px solid rgba(255,255,255,.5) !important;border-radius:8px;min-height:38px;}}
+ .st-key-topbar [data-baseweb="select"] span {{color:#fff !important;font-weight:700;}}
+ .st-key-topbar [data-baseweb="select"] svg {{fill:#fff !important;}}
+ 
+ /* ✅ إصلاح مهم: عند فتح القائمة، النص أسود على خلفية بيضاء */
+ [data-baseweb="menu"] [data-baseweb="option"] {{
+   color:#000 !important;background:#fff !important;}}
+ [data-baseweb="menu"] [data-baseweb="option"]:hover {{
+   background:#f0f0f0 !important;}}
+ [data-baseweb="menu"] span {{color:#000 !important;}}
+
+ /* الشريط الجانبي */
+ [data-testid="stSidebar"] {{background:{BG};border-{side}:1px solid #e3e9f5;
+   top:4.4rem;height:calc(100vh - 4.4rem);}}
+ [data-testid="stSidebarNavLink"] {{border-radius:8px;padding:.7rem 1rem;
+   font-weight:600;margin-bottom:6px;}}
+ [data-testid="stSidebarNavLink"][aria-current="page"] {{
+   background:{PRIMARY};border-{side2}:5px solid {SECONDARY};}}
+ [data-testid="stSidebarNavLink"][aria-current="page"] span {{color:#fff !important;}}
+
+ /* الأزرار */
+ .stButton > button,.stFormSubmitButton > button {{
+   background:{SECONDARY} !important;border-color:{SECONDARY} !important;
+   color:#fff !important;font-weight:600;border-radius:8px;transition:all .2s;}}
+ .stButton > button:hover,.stFormSubmitButton > button:hover {{
+   background:{SECONDARY_DARK} !important;transform:translateY(-1px);}}
+ .stButton button[kind="tertiary"] {{background:transparent !important;
+   color:{PRIMARY} !important;border:none;}}
+
+ h1 {{color:{PRIMARY} !important;}}
+ h2,h3 {{color:{SECONDARY};}}
+
+ .alert {{border-{side}:5px solid #c0392b;background:#e74c3c;padding:12px 16px;
+   border-radius:6px;margin:8px 0;color:#fff;font-weight:600;}}
+ .demo {{background:#fff4e5;border:1px solid #ffb74d;padding:6px 12px;border-radius:8px;
+   font-size:.85rem;color:#5d4037;margin-top:16px;}}
+ .lbl {{font-weight:700;font-size:.85rem;margin-top:.5rem;color:{PRIMARY};}}
+ .val {{font-size:.9rem;color:#333;}}
+
+ .stepper {{display:flex;justify-content:space-between;margin:16px 0;position:relative;}}
+ .stepper::before {{content:'';position:absolute;top:15px;left:10%;right:10%;
+   height:3px;background:#e0e4ea;z-index:0;}}
+ .stepper div {{text-align:center;font-size:.78rem;flex:1;position:relative;z-index:1;}}
+ .stepper i {{display:flex;width:32px;height:32px;border-radius:50%;margin:0 auto 5px;
+   align-items:center;justify-content:center;font-style:normal;font-weight:700;
+   border:2.5px solid {PRIMARY};background:#fff;color:{PRIMARY};}}
+ .stepper .on i {{background:{PRIMARY};color:#fff;}}
+ .pill {{display:inline-block;padding:2px 12px;border-radius:12px;color:#fff;
+   font-weight:600;font-size:.85rem;}}
+ .chip {{display:inline-block;padding:3px 14px;border-radius:14px;font-weight:600;
+   font-size:.82rem;}}
 </style>
 """
+st.markdown(css(), unsafe_allow_html=True)
 
-st.markdown(get_css(), unsafe_allow_html=True)
+CHIP = {"New": ("#e3f0ff", "#1a5fb4"), "Sent to Responsible": ("#dbe9ff", "#d35400"),
+        "In Progress": ("#ffe9d6", "#c25e00"), "Done": ("#dff5e3", "#1e7a34"),
+        "Closed": ("#e6e8ec", "#444"), "Returned": ("#fde2e1", "#b3261e")}
+LEVEL_COLOR = {"Low": "#2e8b57", "Medium": "#e0a800", "High": "#e8710a", "Critical": "#c62828"}
+STEP = {"New": 1, "Returned": 1, "Sent to Responsible": 2, "In Progress": 3, "Done": 3, "Closed": 4}
+
+def chip(s):
+    bg, fg = CHIP.get(s, ("#eee", "#333"))
+    return f'<span class="chip" style="background:{bg};color:{fg}">{v(s)}</span>'
+
+def pill(l):
+    return f'<span class="pill" style="background:{LEVEL_COLOR.get(l, "#777")}">{v(l)}</span>'
+
+def stepper(s):
+    n = STEP.get(s, 1)
+    names = [t("step1"), t("step2"), t("step3"), t("step4")]
+    return '<div class="stepper">' + "".join(
+        f'<div class="{"on" if i+1<=n else ""}"><i>{i+1}</i>{names[i]}</div>' for i in range(4)) + "</div>"
 
 # ============================================
-# 🗺️ قائمة مباني UTAS (بديل الخريطة التفاعلية)
+# 📊 البيانات
 # ============================================
-BUILDINGS = {
-    "1": "Main Building",
-    "2": "Business Studies (BUSS)",
-    "3": "Administration & Finance (Bldg. #1)",
-    "4": "Student's Outside Parking",
-    "5": "Staff Parking Area",
-    "6": "Library",
-    "7": "Chemical & Petroleum Lab",
-    "8": "Civil & Architecture Engineering (CIVL)",
-    "9": "Mechanical Workshop",
-    "10": "Electrical Workshop",
-    "11": "Career Guidance Building",
-    "12": "Multi-Purpose Building",
-    "13": "Information Technology Building (I.T.)",
-    "14": "Sports Complex",
-    "15": "Cafeteria",
+@st.cache_data
+def load_reports():
+    return pd.DataFrame({
+        "ID": [f"RPT-DEMO-{i:03d}" for i in range(1, 21)],
+        "Title": ["Strong fumes in the lab", "Fire extinguisher missing", "Exposed wires",
+                  "Storage room messy", "Wires hanging from ceiling", "Lathe machine broken",
+                  "Emergency exit blocked", "Chemical spill in lab", "Smoke detector not working",
+                  "Broken tile on walkway", "Poor lighting in stairs", "Wet floor after AC leak",
+                  "Cables on floor", "Chemical spill on bench", "Gas smell near storage",
+                  "Overloaded socket", "AC not working", "Wet floor in corridor",
+                  "Rust on equipment", "Waste bin overflowing"],
+        "Risk Type": ["Chemical Hazard", "Fire Hazard", "Electrical Hazard", "Poor Housekeeping",
+                      "Electrical Hazard", "Equipment Damage", "Fire Hazard", "Chemical Hazard",
+                      "Fire Hazard", "Physical Hazard", "Physical Hazard", "Physical Hazard",
+                      "Poor Housekeeping", "Chemical Hazard", "Fire Hazard", "Electrical Hazard",
+                      "Physical Hazard", "Physical Hazard", "Equipment Damage", "Poor Housekeeping"],
+        "Location": ["Business Studies", "Civil Engineering", "IT Building", "Administration",
+                     "IT Building", "Career Guidance", "Multi-Purpose", "Administration",
+                     "Mechanical Workshop", "Chemical Eng.", "Administration", "Library",
+                     "Multi-Purpose", "Administration", "Career Guidance", "Library",
+                     "Library", "Electrical Eng.", "IT Building", "Administration"],
+        "Reported By": ["Visitor"] * 20,
+        "Date": [f"{i} Dec 2026" for i in range(19, 0, -1)],
+        "Status": ["Done", "New", "Sent to Responsible", "New", "New", "New", "Done", "Closed",
+                   "In Progress", "New", "Done", "Closed", "Sent to Responsible", "Sent to Responsible",
+                   "Done", "New", "Done", "New", "Closed", "Closed"]
+    })
+
+def get_all_reports():
+    df = load_reports()
+    extra = st.session_state["_new_reports"]
+    if extra:
+        df = pd.concat([df, pd.DataFrame(extra)], ignore_index=True)
+    if st.session_state["_status"]:
+        df = df.copy()
+        df["Status"] = df.apply(lambda r: st.session_state["_status"].get(r["ID"], r["Status"]), axis=1)
+    return df
+
+def set_status(rid, s):
+    st.session_state["_status"][rid] = s
+
+# ============================================
+# 👥 المستخدمون
+# ============================================
+USERS_DB = {
+    "user1": {"password": "user123", "role": "user", "name": "Ahmed Al Balushi"},
+    "admin": {"password": "admin123", "role": "admin", "name": "Demo Admin"},
+    "elec": {"password": "resp123", "role": "responsible", "name": "Electrical Officer", "dept": "Facilities - Electrical"},
+    "hse": {"password": "resp123", "role": "responsible", "name": "HSE Officer", "dept": "Health & Safety Office"},
+    "maint": {"password": "resp123", "role": "responsible", "name": "Maintenance Officer", "dept": "Facilities & Maintenance"},
+    "equip": {"password": "resp123", "role": "responsible", "name": "Equipment Officer", "dept": "Equipment Maintenance"},
 }
+DEPT_RISKS = {"elec": ["Electrical Hazard"], "hse": ["Chemical Hazard", "Fire Hazard"],
+              "maint": ["Poor Housekeeping", "Physical Hazard"], "equip": ["Equipment Damage"]}
+BUILDINGS = ["Administration & Finance", "Business Studies", "Career Guidance",
+             "Chemical & Petrochemical Eng.", "Civil & Architecture Eng.", "Electrical & Electronic Eng.",
+             "Information Technology Building", "Library", "Mechanical Workshop", "Multi-Purpose Building"]
 
 # ============================================
-# 📊 بيانات تجريبية
+# 🖼️ الشريط العلوي
 # ============================================
-reports = pd.DataFrame({
-    "ID": ["RPT-001", "RPT-002", "RPT-003", "RPT-004", "RPT-005"],
-    "Title": ["Water leak in Lab 2", "Suspicious login", "Budget overspend", "Low attendance", "Outdated software"],
-    "Type": ["Operational", "Cybersecurity", "Financial", "Operational", "Compliance"],
-    "Location": ["Lab 2", "Online Portal", "Workshops", "Training Center", "IT Dept"],
-    "Reporter": ["Salim", "Fatima", "Khalid", "Nasrym", "Nasser"],
-    "Date": ["12 May 2024", "13 May 2024", "14 May 2024", "15 May 2024", "16 May 2024"],
-    "Status": ["New", "Sent", "In Progress", "Done", "Closed"]
-})
+def topbar():
+    with st.container(key="topbar"):
+        c1, c2, c3, c4 = st.columns([5, 1.6, 2.2, 1], vertical_alignment="center")
+        with c1:
+            st.markdown(f'<span class="brand">UTAS</span> <span class="brand-txt">'
+                        f'<b>{t("sys_name")}</b><br><span>{t("org")}</span></span>', unsafe_allow_html=True)
+        with c2:
+            pick = st.selectbox("lang", ["EN", "ع"],
+                                index=0 if st.session_state.lang == "en" else 1,
+                                label_visibility="collapsed", key="lang_sel")
+            newl = "ar" if pick == "ع" else "en"
+            if newl != st.session_state.lang:
+                st.session_state.lang = newl
+                st.rerun()
+        with c3:
+            if st.session_state.logged:
+                st.markdown(f"**{st.session_state.get('name', 'User')}**")
+            elif st.session_state.get("guest"):
+                st.markdown(f"**{v('Visitor')}**")
+        with c4:
+            if st.session_state.logged or st.session_state.get("guest"):
+                if st.button(t("logout"), key="logout"):
+                    st.session_state.logged = False
+                    st.session_state["guest"] = False
+                    st.rerun()
+
+def demo_banner():
+    st.markdown(f'<div class="demo">{t("demo_banner")}</div>', unsafe_allow_html=True)
+
+def show_table(df, key):
+    out = df.copy()
+    for c in ["Risk Type", "Reported By", "Status"]:
+        if c in out.columns:
+            out[c] = out[c].map(v)
+    ev = st.dataframe(out, hide_index=True, use_container_width=True,
+                      on_select="rerun", selection_mode="single-row", key=key)
+    st.caption(f"{t('showing')} {len(out)} {t('reports_word')}")
+    idx = ev.selection.rows
+    return out.iloc[idx[0]] if idx else None
+
+def kv(label, val):
+    st.markdown(f'<div class="lbl">{label}</div><div class="val">{val}</div>', unsafe_allow_html=True)
 
 # ============================================
-# 🔐 صفحة تسجيل الدخول (مع الدور)
+# 🔐 تسجيل الدخول
 # ============================================
-if not st.session_state.logged:
-    # زر تبديل اللغة في الأعلى
-    lang_col1, lang_col2 = st.columns([5, 1])
-    with lang_col2:
-        lang_text = "العربية" if st.session_state.lang == "en" else "English"
-        if st.button(f"🌐 {lang_text}", use_container_width=True):
-            st.session_state.lang = "ar" if st.session_state.lang == "en" else "en"
-            st.rerun()
-    
-    st.markdown(f"""
-    <div class="header">
-        <h1>🛡️ {t('sys_name')}</h1>
-        <p>{t('org')}</p>
-    </div>
-    """, unsafe_allow_html=True)
-    
-    col1, col2 = st.columns([1, 1])
-    
-    with col1:
+def page_login():
+    topbar()
+    c1, c2 = st.columns([1.1, 1], vertical_alignment="center")
+    with c1:
+        if os.path.exists(LOGO_PATH):
+            st.image(LOGO_PATH, use_container_width=True)
+        else:
+            st.markdown(f"<h1 style='color:{PRIMARY}'>🏛️ {t('org')}</h1>", unsafe_allow_html=True)
+    with c2:
         with st.container(border=True):
-            st.subheader(t('login'))
-            user = st.text_input(t('username'), key="login_user")
-            pwd = st.text_input(t('password'), type="password", key="login_pass")
-            
-            # ⭐ الدور في صفحة اللوجين
-            role = st.selectbox(t('role'), 
-                [t('role_user'), t('role_admin'), t('role_resp')], 
-                key="login_role")
-            
-            if st.button(t('login_btn'), use_container_width=True):
-                if user and pwd:
+            st.subheader(t("login"))
+            with st.form("login", border=False):
+                un = st.text_input(t("username"))
+                pw = st.text_input(t("password"), type="password")
+                go = st.form_submit_button(t("login_btn"), type="primary", use_container_width=True)
+            if go:
+                if un in USERS_DB and USERS_DB[un]["password"] == pw:
                     st.session_state.logged = True
-                    st.session_state.user = user
-                    st.session_state.role = role
+                    st.session_state.user = un
+                    st.session_state.role = USERS_DB[un]["role"]
+                    st.session_state.name = USERS_DB[un]["name"]
                     st.rerun()
                 else:
-                    st.error("⚠️ Please enter username and password")
-            
-            st.caption(t('demo'))
-    
-    with col2:
-        st.markdown("<br><br>", unsafe_allow_html=True)
-        st.markdown(f"""
-        <div class="card" style="padding: 40px;">
-            <h2 style="color: {NAVY};">🏛️ University of Technology<br>and Applied Sciences</h2>
-            <p style="color: #666; font-size: 1.1rem;">📍 Salalah - Oman</p>
-        </div>
-        """, unsafe_allow_html=True)
-    st.stop()
+                    st.error("⚠️ Invalid username or password")
+            if st.button(t("forgot"), type="tertiary"):
+                st.info(t("forgot_msg"))
+            if st.button(t("visitor_btn"), use_container_width=True):
+                st.session_state["guest"] = True
+                st.rerun()
+    st.caption(t("demo"))
+    demo_banner()
 
 # ============================================
-# 🏠 الشريط العلوي (بعد الدخول)
+# ⚠️ الإبلاغ
 # ============================================
-lang_col1, lang_col2 = st.columns([4, 1])
-with lang_col2:
-    lang_text = "العربية" if st.session_state.lang == "en" else "English"
-    if st.button(f"🌐 {lang_text}", use_container_width=True):
-        st.session_state.lang = "ar" if st.session_state.lang == "en" else "en"
-        st.rerun()
-
-st.markdown(f"""
-<div class="header">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div>
-            <h1>🛡️ UTAS RMS</h1>
-            <p>{t('welcome')}, {st.session_state.user} 👋 ({st.session_state.role})</p>
-        </div>
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-# ============================================
-# ⭐ نظام الأدوار - كل دور يرى صفحاته فقط
-# ============================================
-role = st.session_state.role
-
-if role == t('role_admin'):
-    pages_list = [t('reports'), t('users'), t('settings')]
-elif role == t('role_resp'):
-    pages_list = [t('assigned'), t('history')]
-else:
-    pages_list = [t('dashboard'), t('report'), t('my_reports')]
-
-# ============================================
-# 📚 الشريط الجانبي
-# ============================================
-with st.sidebar:
-    st.markdown(f"### 🛡️ UTAS System")
-    st.markdown(f"**{t('role')}:** {role}")
-    st.markdown("---")
-    page = st.radio("Menu", pages_list, label_visibility="collapsed")
-    st.markdown("---")
-    if st.button(t('logout'), use_container_width=True):
-        st.session_state.logged = False
-        st.rerun()
-
-# ============================================
-# 📊 لوحة التحكم (للمستخدم)
-# ============================================
-if page == t('dashboard'):
-    st.title(t('dashboard'))
-    
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown(f'<div class="card"><h3>{t("total")}</h3><h1>128</h1></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown(f'<div class="card"><h3>{t("new")}</h3><h1 style="color: #3B82F6">12</h1></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown(f'<div class="card"><h3>{t("progress")}</h3><h1 style="color: #F59E0B">34</h1></div>', unsafe_allow_html=True)
-    with c4:
-        st.markdown(f'<div class="card"><h3>{t("resolved")}</h3><h1 style="color: #27AE60">82</h1></div>', unsafe_allow_html=True)
-    
-    st.markdown("---")
-    st.subheader("📋 Recent Reports")
-    st.dataframe(reports, use_container_width=True, hide_index=True)
+def page_report():
+    topbar()
+    st.title(t("report"))
+    left, right = st.columns([3, 1])
+    with left, st.container(border=True):
+        st.markdown(f'<div class="alert">{t("emergency")}</div>', unsafe_allow_html=True)
+        st.markdown(f"**📍 {t('map_title')}**")
+        st.caption(t("map_help"))
+        if os.path.exists(MAP_PATH):
+            st.image(MAP_PATH, use_container_width=True)
+        else:
+            st.info("🗺️ campus_map.png")
+        st.markdown(f"**{t('choose_list')}**")
+        building = st.selectbox("b", ["Not specified"] + BUILDINGS, label_visibility="collapsed", key="map_b")
+        with st.form("report_form"):
+            title = st.text_input(t("risk_title"))
+            rtype = st.selectbox(t("risk_type"), [None] + RISK_TYPES,
+                                 format_func=lambda x: t("ai_suggest") if x is None else v(x))
+            room = st.text_input(t("loc_dept"))
+            d1, d2 = st.columns(2)
+            with d1:
+                day = d1.date_input(t("date_time"), value=date.today())
+            with d2:
+                tm = d2.time_input("t", label_visibility="hidden")
+            desc = st.text_area(t("risk_desc"), height=120)
+            st.caption(t("privacy"))
+            photo = st.file_uploader(t("attach"), type=["png", "jpg", "jpeg"])
+            with st.expander(t("more_details")):
+                st.selectbox("Floor", ["Ground", "1", "2", "3"])
+                st.selectbox("Urgency", ["Low", "Medium", "High", "Immediate"])
+            b1, b2, _ = st.columns([1.2, 1, 3])
+            ok = b1.form_submit_button(t("submit"), type="primary")
+            b2.form_submit_button(t("cancel"))
+        if ok:
+            if not title.strip() or len(desc.strip()) < 15:
+                st.error(t("need_fields"))
+                return
+            code = f"RPT-2026-{len(st.session_state['_new_reports']) + 100:04d}"
+            st.session_state["_new_reports"].append({
+                "ID": code, "Title": title.strip(),
+                "Risk Type": rtype if rtype else "Physical Hazard",
+                "Location": building if building != "Not specified" else (room or "Not specified"),
+                "Reported By": "Visitor", "Date": day.strftime("%d %b %Y"), "Status": "New"})
+            st.success(f"{t('success')} **{code}**")
+    with right, st.container(border=True):
+        st.subheader(t("my_reports"))
+        df = get_all_reports()
+        mine = df.tail(5)
+        if len(mine) == 0:
+            st.info(t("no_reports"))
+        else:
+            for _, r in mine.iterrows():
+                st.markdown(f"**{r['Title']}**<br>{chip(r['Status'])}", unsafe_allow_html=True)
+                st.write("")
+    demo_banner()
 
 # ============================================
-# ⚠️ إبلاغ عن خطر (مع الخريطة المبسطة)
+# 📋 تقاريري
 # ============================================
-elif page == t('report'):
-    st.title(t('report'))
-    
-    col1, col2 = st.columns([2, 1])
-    
-    with col1:
-        # تنبيه الطوارئ
-        st.markdown("""
-        <div class="alert">
-            ⚠️ If there is an immediate danger to life (fire, gas leak, electric shock), 
-            call the emergency number / campus security FIRST. This form is not an emergency line.
-        </div>
-        """, unsafe_allow_html=True)
-        
-        with st.form("risk_form"):
-            # 🗺️ الخريطة المبسطة
-            st.markdown(f"**{t('campus_map')}**")
-            st.caption(t('map_hint'))
-            
-            # عرض صورة الخريطة (إذا موجودة)
-            try:
-                st.image("assets/campus_map.png", use_container_width=True)
-            except:
-                st.info("📷 Place campus_map.png in assets/ folder")
-            
-            # اختيار المبنى من القائمة
-            building_options = ["Not specified"] + [f"{k} - {v}" for k, v in BUILDINGS.items()]
-            selected_building = st.selectbox("Or choose from the list", building_options)
-            
-            # عرض اسم المبنى المختار
-            if selected_building != "Not specified":
-                st.markdown(f'<div class="map-label">📍 {selected_building}</div>', unsafe_allow_html=True)
-            
-            st.text_input(t('risk_title'))
-            st.selectbox(t('risk_type'), 
-                ["Not sure - let the AI suggest", "Operational", "Cybersecurity", 
-                 "Financial", "Academic", "Compliance", "Reputational"])
-            st.text_input(t('location') + " (room/dept)")
-            
-            c1, c2 = st.columns(2)
-            with c1:
-                st.date_input(t('date'), date.today())
-            with c2:
-                st.time_input("Time")
-            
-            st.text_area(t('description'), height=120)
-            st.caption("Do not write names or personal identifiers in the description.")
-            st.file_uploader("Attach Image (Optional)", type=["png", "jpg"])
-            
-            # تفاصيل إضافية (تساعد AI)
-            with st.expander(t('additional')):
-                c1, c2 = st.columns(2)
-                with c1:
-                    st.selectbox(t('floor'), ["Ground", "1", "2", "3"])
-                    st.selectbox(t('people'), ["Unknown", "1-5", "6-20", "21-50", "50+"])
-                    st.selectbox("Has anyone been injured?", ["No", "Yes", "Unknown"])
-                    st.selectbox("Are there existing protective measures?", ["Unknown", "Yes", "No"])
-                    st.selectbox("Likelihood (reporter's estimate)", ["Not sure", "1", "2", "3", "4", "5"])
-                with c2:
-                    st.selectbox("Location type", ["Lab", "Office", "Corridor", "Workshop", "Other"])
-                    st.selectbox("How often are people exposed?", ["Unknown", "Rarely", "Sometimes", "Often"])
-                    st.selectbox("Is the hazard still active now?", ["No", "Yes", "Unknown"])
-                    st.selectbox("Is there visible damage?", ["Unknown", "Yes", "No"])
-                    st.selectbox("Severity (reporter's estimate)", ["Not sure", "1", "2", "3", "4", "5"])
-                st.selectbox(t('urgency'), ["Normal", "High", "Immediate"], index=0)
-            
-            c1, c2 = st.columns(2)
-            with c1:
-                submitted = st.form_submit_button(t('submit'), use_container_width=True)
-            with c2:
-                st.form_submit_button(t('cancel'), use_container_width=True)
-            
-            if submitted:
-                st.success(t('success'))
-                st.info("📌 Keep your tracking code: **RPT-2026-0001**")
-    
-    with col2:
-        st.markdown("### 📋 My Recent Reports")
-        st.markdown("""
-        <div class="card" style="border-bottom-color: #3B82F6;">
-            <b>Water leak in Lab 2</b><br>
-            <span class="chip" style="background: #3B82F6;">New</span>
-        </div>
-        """, unsafe_allow_html=True)
-        st.markdown("""
-        <div class="card" style="border-bottom-color: #27AE60;">
-            <b>Suspicious login</b><br>
-            <span class="chip" style="background: #27AE60;">Done</span>
-        </div>
-        """, unsafe_allow_html=True)
+def page_myreports():
+    topbar()
+    st.title(t("my_reports"))
+    df = get_all_reports()
+    mine = df[df["Reported By"] == "Visitor"]
+    if len(mine) == 0:
+        st.info(t("no_reports"))
+        return
+    sel = show_table(mine, "myrep")
+    if sel is not None:
+        with st.container(border=True):
+            st.subheader(sel["Title"])
+            st.markdown(chip(sel["Status"]) + stepper(sel["Status"]), unsafe_allow_html=True)
+            kv(t("risk_type"), v(sel["Risk Type"]))
+            kv(t("loc_dept"), sel["Location"])
+            kv(t("date_time"), sel["Date"])
 
 # ============================================
-# 📋 تقاريري (للمستخدم)
+# 🔍 تتبع
 # ============================================
-elif page == t('my_reports'):
-    st.title(t('my_reports'))
-    
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Total", "42")
-    c2.metric("Open", "15")
-    c3.metric("In Progress", "18")
-    c4.metric("Closed", "9")
-    
-    st.markdown("---")
-    st.dataframe(reports, use_container_width=True, hide_index=True)
+def page_track():
+    topbar()
+    st.title(t("track_title"))
+    code = st.text_input(t("track_code"), placeholder="RPT-DEMO-001").strip().upper()
+    if code:
+        df = get_all_reports()
+        r = df[df["ID"] == code]
+        if len(r) == 0:
+            st.warning(t("not_found"))
+            return
+        row = r.iloc[0]
+        st.markdown(chip(row["Status"]), unsafe_allow_html=True)
+        st.markdown(stepper(row["Status"]), unsafe_allow_html=True)
+        st.write(f"**{row['Title']}**")
+        st.write(v(row.get("Risk Type", "")))
 
 # ============================================
-# 📋 التقارير (للمدير)
+# 📋 التقارير (Admin)
 # ============================================
-elif page == t('reports'):
-    st.title(t('reports'))
-    
-    # فلاتر
-    c1, c2 = st.columns(2)
-    with c1:
-        filter_status = st.selectbox("Status", ["All", "New", "Sent to Responsible", "In Progress", "Done", "Closed", "Returned"])
-    with c2:
-        filter_type = st.selectbox("Category", ["All", "Fire Hazard", "Electrical Hazard", "Chemical Hazard", "Physical Hazard", "Equipment Damage"])
-    
-    st.dataframe(reports, use_container_width=True, hide_index=True)
-    st.caption(f"Showing {len(reports)} reports")
+def page_reports():
+    topbar()
+    st.title(t("reports"))
+    df = get_all_reports()
+    c1, c2 = st.columns([1.25, 1.3])
+    with c1, st.container(border=True):
+        f1, f2 = st.columns(2)
+        fs = f1.selectbox(t("status"), ["All"] + list(df["Status"].unique()), format_func=v)
+        fc = f2.selectbox(t("risk_type"), ["All"] + RISK_TYPES, format_func=v)
+        rows = df[(fs == "All") | (df["Status"] == fs)]
+        rows = rows[(fc == "All") | (df["Risk Type"] == fc)]
+        sel = show_table(rows, "adm_tbl") if len(rows) else None
+        if len(rows) == 0:
+            st.info(t("no_reports"))
+    with c2, st.container(border=True):
+        if sel is None:
+            st.subheader(t("rep_details"))
+            st.info(t("no_reports"))
+        else:
+            detail_admin(sel)
+    demo_banner()
 
-# ============================================
-# 👥 المستخدمون (للمدير)
-# ============================================
-elif page == t('users'):
-    st.title(t('users'))
-    
-    users = pd.DataFrame({
-        "Name": ["Ahmed Al Balushi", "Demo Admin", "Demo Electrical Officer", "Demo HSE Officer", "Demo Maintenance Officer", "Demo Equipment Officer"],
-        "Username": ["user1", "admin", "elec", "hse", "maint", "equip"],
-        "Role": ["User", "Administrator", "Responsible Person", "Responsible Person", "Responsible Person", "Responsible Person"],
-        "Responsible Department": ["-", "-", "Facilities - Electrical", "Health & Safety Office", "Facilities & Maintenance", "Equipment Maintenance"]
-    })
-    
-    st.dataframe(users, use_container_width=True, hide_index=True)
-    st.button("Delete selected user")
-    
-    st.markdown("---")
-    st.subheader("Add user")
-    
-    with st.form("add_user_form"):
-        c1, c2 = st.columns(2)
-        with c1:
-            st.text_input("Full name")
-            st.text_input("Password", type="password")
-        with c2:
-            st.text_input("Username")
-            c3, c4 = st.columns(2)
-            with c3:
-                st.selectbox("Role", ["User", "Administrator", "Responsible Person"])
-            with c4:
-                st.selectbox("Responsible Department", ["None", "Facilities - Electrical", "Health & Safety Office", "Facilities & Maintenance", "Equipment Maintenance"])
-        
-        st.form_submit_button("Create", type="primary")
-
-# ============================================
-# ⚙️ الإعدادات (للمدير)
-# ============================================
-elif page == t('settings'):
-    st.title(t('settings'))
-    
+def detail_admin(r):
+    rid = r["ID"]
+    a, b = st.columns(2)
+    with a:
+        st.subheader(t("rep_details"))
+        kv(t("risk_title"), r["Title"])
+        kv(t("risk_type"), v(r["Risk Type"]))
+        kv(t("loc_dept"), r["Location"])
+        kv(t("welcome"), v(r["Reported By"]))
+        kv(t("date_time"), r["Date"])
+        kv(t("status"), chip(r["Status"]))
+    with b:
+        st.subheader(t("img_prev"))
+        if os.path.exists(MAP_PATH):
+            st.image(MAP_PATH, use_container_width=True)
+        else:
+            st.caption(t("no_image"))
     with st.container(border=True):
-        st.subheader("AI model & training data")
-        st.info("Only human-verified, real reports should be used for training. Demo rows are excluded by default.")
-        
+        st.markdown(f"**🤖 AI Suggested**")
+        x1, x2 = st.columns(2)
+        x1.selectbox(t("risk_type"), RISK_TYPES, format_func=v, key=f"cat{rid}")
+        L = x2.slider("Likelihood (1-5)", 1, 5, 3, key=f"L{rid}")
+        S = x1.slider("Severity (1-5)", 1, 5, 4, key=f"S{rid}")
+        lvl = "Low" if L * S <= 4 else "Medium" if L * S <= 9 else "High" if L * S <= 16 else "Critical"
+        st.markdown(f"{t('priority')}: {pill(lvl)} **P2** · {t('score')} {L * S}", unsafe_allow_html=True)
+        st.caption(t("synth_warn"))
+    depts = ["Health & Safety Office", "Facilities - Electrical", "Facilities & Maintenance", "Equipment Maintenance"]
+    st.selectbox(t("resp_dept"), depts, key=f"dep{rid}")
+    b1, b2 = st.columns(2)
+    if b1.button(t("approve_send"), type="primary", key=f"ap{rid}", disabled=r["Status"] == "Closed"):
+        set_status(rid, "Sent to Responsible")
+        st.rerun()
+    reason = st.text_input(t("return_note"), key=f"rn{rid}")
+    if b2.button(t("return_user"), key=f"rt{rid}", disabled=r["Status"] == "Closed"):
+        if not reason.strip():
+            st.warning(t("need_reason"))
+        else:
+            set_status(rid, "Returned")
+            st.rerun()
+    st.markdown(stepper(r["Status"]), unsafe_allow_html=True)
+    st.subheader(t("final_dec"))
+    rep = st.session_state["_replies"].get(rid)
+    if rep:
+        kv(t("your_response"), f"{rep['user']} {chip(rep['status'])}")
+    else:
+        st.caption(t("no_reply"))
+    c1, c2 = st.columns(2)
+    if c1.button(t("close_report"), key=f"cl{rid}", disabled=r["Status"] != "Done", type="primary"):
+        set_status(rid, "Closed")
+        st.rerun()
+    if c2.button(t("more_action"), key=f"ma{rid}", disabled=r["Status"] not in ("Done", "In Progress")):
+        if reason.strip():
+            set_status(rid, "Sent to Responsible")
+            st.rerun()
+        else:
+            st.warning(t("need_reason"))
+
+# ============================================
+# 👥 المستخدمون
+# ============================================
+def page_users():
+    topbar()
+    st.title(t("users"))
+    if "_users" not in st.session_state:
+        st.session_state["_users"] = pd.DataFrame([
+            {"Name": u["name"], "Username": k, "Role": u["role"].capitalize(),
+             "Responsible Department": u.get("dept", "-")} for k, u in USERS_DB.items()])
+    ev = st.dataframe(st.session_state["_users"], hide_index=True, use_container_width=True,
+                      on_select="rerun", selection_mode="single-row", key="utbl")
+    if ev.selection.rows and st.button(t("del_user")):
+        i = ev.selection.rows[0]
+        if st.session_state["_users"].iloc[i]["Username"] != "admin":
+            st.session_state["_users"] = st.session_state["_users"].drop(
+                st.session_state["_users"].index[i]).reset_index(drop=True)
+            st.rerun()
+    with st.container(border=True):
+        st.subheader(t("add_user"))
+        with st.form("adduser", clear_on_submit=True):
+            c1, c2 = st.columns(2)
+            fn = c1.text_input(t("full_name"))
+            un = c2.text_input(t("uname"))
+            c1, c2, c3 = st.columns(3)
+            pw = c1.text_input(t("password"), type="password")
+            rl = c2.selectbox("Role", ["User", "Administrator", "Responsible Person"])
+            dep = c3.selectbox(t("resp_dept"), ["-", "Facilities - Electrical", "Health & Safety Office",
+                                                 "Facilities & Maintenance", "Equipment Maintenance"])
+            go = st.form_submit_button(t("create"), type="primary")
+        if go:
+            if not (fn and un and pw):
+                st.error(t("need_all"))
+            else:
+                st.session_state["_users"] = pd.concat([st.session_state["_users"],
+                    pd.DataFrame([{"Name": fn, "Username": un, "Role": rl, "Responsible Department": dep}])],
+                    ignore_index=True)
+                st.success(t("created_ok"))
+                st.rerun()
+    demo_banner()
+
+# ============================================
+# ⚙️ الإعدادات
+# ============================================
+def page_settings():
+    topbar()
+    st.title(t("settings"))
+    with st.container(border=True):
+        st.subheader(t("ai_model"))
+        st.info(t("ai_note"))
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Data", "synthetic")
         c2.metric("Rows", "1000")
-        c3.metric("Macro-F1 (hold-out)", "1.00")
+        c3.metric("Macro-F1", "1.00")
         c4.metric("Classes", "59")
-        
-        st.caption("TF-IDF(word+char) + LogisticRegression · 2026-11-20")
-        st.warning("⚠️ Trained on SYNTHETIC sample data. Scores prove the pipeline only; do not quote them as real accuracy.")
-        
-        st.checkbox("Include demo rows (for testing the pipeline only)")
-        st.metric("Verified rows", "0")
-        
+        st.warning(t("synth_warn"))
+        df = get_all_reports()
+        st.metric("Verified rows", len(df[df["Status"] == "Closed"]))
+        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.download_button(t("download"), df.to_csv(index=False).encode(), "risk_reports.csv")
         c1, c2 = st.columns(2)
-        with c1:
-            st.button("Download Excel")
-            st.button("Train model on verified data")
-        with c2:
-            st.button("Re-train on the synthetic sample dataset")
+        c1.button(t("train_verified"))
+        c2.button(t("train_syn"))
+    demo_banner()
 
 # ============================================
-# 📥 التقارير المُسندة (للمسؤول)
+# 📥 التقارير المُسندة
 # ============================================
-elif page == t('assigned'):
-    st.title(t('assigned'))
-    
-    tab1, tab2, tab3 = st.tabs(["New", "In Progress", "Done"])
-    
-    with tab1:
-        st.dataframe(reports[reports["Status"] == "Sent"], use_container_width=True, hide_index=True)
-        
-        st.markdown("---")
-        st.subheader("Assigned Report")
-        st.markdown("**ID:** RPT-DEMO-018")
-        st.markdown("**Risk Title:** أسلاك مكشوفة خلف السبورة في القاعة")
-        st.markdown("**Risk Type:** Electrical Hazard")
-        st.markdown("**Location:** Information Technology Building (I.T.)")
-        st.markdown("**Date:** 12 Dec 2026")
-        st.markdown("**Description:** أسلاك مكشوفة خلف السبورة في القاعة.")
-        
-        st.subheader("Your Response")
-        st.text_area("Solution / Actions Taken", height=100)
+def page_assigned():
+    topbar()
+    st.title(t("assigned"))
+    df = get_all_reports()
+    user = st.session_state.get("user", "")
+    allowed = DEPT_RISKS.get(user, [])
+    mine = df[df["Risk Type"].isin(allowed)]
+    tabs = st.tabs([t("tab_new"), t("tab_prog"), t("tab_done")])
+    groups = [["Sent to Responsible"], ["In Progress"], ["Done"]]
+    for ti, (tab, g) in enumerate(zip(tabs, groups)):
+        with tab:
+            rs = mine[mine["Status"].isin(g)]
+            if len(rs) == 0:
+                st.info(t("no_reports"))
+                continue
+            sel = show_table(rs, f"as{user}_{ti}")
+            if sel is not None:
+                respond(sel, user, editable=(g != ["Done"]), ti=ti)
+    demo_banner()
+
+def respond(r, user, editable, ti):
+    rid = r["ID"]
+    with st.container(border=True):
+        st.subheader(t("assigned_title"))
+        kv("ID", rid)
+        kv(t("risk_title"), r["Title"])
+        kv(t("risk_type"), v(r["Risk Type"]))
+        kv(t("loc_dept"), r["Location"])
+        kv(t("date_time"), r["Date"])
+        if r["Status"] == "Returned":
+            st.warning(f"↩️ {v('Returned')}")
+    if not editable:
+        return
+    with st.container(border=True):
+        st.subheader(t("your_response"))
+        sol = st.text_area(t("solution"), height=100, key=f"sol_{user}_{ti}_{rid}")
         c1, c2, c3 = st.columns(3)
-        with c1:
-            st.radio("Status", ["In Progress", "Done"], horizontal=True)
-        with c2:
-            st.date_input("Expected Completion Date")
-        with c3:
-            st.file_uploader("Attach Evidence (Optional)", type=["png", "jpg"])
-        
-        st.button("Send to Admin", type="primary")
-    
-    with tab2:
-        st.info("No reports in progress.")
-    
-    with tab3:
-        st.info("No completed reports.")
+        stt = c1.radio(t("status"), ["In Progress", "Done"], horizontal=True, key=f"stt_{user}_{ti}_{rid}")
+        c2.date_input(t("exp_date"), value=None, key=f"exp_{user}_{ti}_{rid}")
+        c3.file_uploader(t("evidence"), type=["png", "jpg"], key=f"ev_{user}_{ti}_{rid}")
+        if st.button(t("send_admin"), type="primary", key=f"send_{user}_{ti}_{rid}"):
+            if not sol.strip():
+                st.warning(t("need_sol"))
+                return
+            set_status(rid, stt)
+            st.session_state["_replies"][rid] = {"user": user, "status": stt, "note": sol.strip()}
+            st.success(t("sent_ok"))
+            st.rerun()
 
 # ============================================
-# 📜 السجل (للمسؤول)
+# 📜 السجل
 # ============================================
-elif page == t('history'):
-    st.title(t('history'))
-    
-    history = pd.DataFrame({
-        "ID": ["RPT-DEMO-015", "RPT-DEMO-008", "RPT-DEMO-017", "RPT-DEMO-011"],
-        "Title": ["Strong fumes in the lab", "Emergency exit blocked", "انسكاب مادة كيميائية في المختبر", "Gas smell near the lab storage room"],
-        "Risk Type": ["Chemical Hazard", "Fire Hazard", "Chemical Hazard", "Fire Hazard"],
-        "Location": ["Business Studies Building", "Multi-Purpose Building", "Administration & Finance", "Career Guidance Building"],
-        "Reported By": ["Visitor", "Visitor", "Visitor", "Visitor"],
-        "Date": ["19 Dec 2026", "28 Nov 2026", "25 Nov 2026", "13 Nov 2026"],
-        "Status": ["Done", "Done", "Closed", "Done"]
-    })
-    
-    st.dataframe(history, use_container_width=True, hide_index=True)
-    st.caption("Showing 4 reports")
+def page_history():
+    topbar()
+    st.title(t("history"))
+    df = get_all_reports()
+    user = st.session_state.get("user", "")
+    allowed = DEPT_RISKS.get(user, [])
+    mine = df[df["Risk Type"].isin(allowed) & df["Status"].isin(["Done", "Closed"])]
+    if len(mine) == 0:
+        st.info(t("no_reports"))
+        return
+    sel = show_table(mine, f"hist_{user}")
+    if sel is not None:
+        respond(sel, user, editable=False, ti=0)
+
+# ============================================
+# 🧭 التنقل
+# ============================================
+P = st.Page
+u = st.session_state
+if u.get("logged") and u.get("role") == "admin":
+    pages = [P(page_reports, title=t("reports"), url_path="reports", default=True),
+             P(page_users, title=t("users"), url_path="users"),
+             P(page_settings, title=t("settings"), url_path="settings")]
+elif u.get("logged") and u.get("role") == "responsible":
+    pages = [P(page_assigned, title=t("assigned"), url_path="assigned", default=True),
+             P(page_history, title=t("history"), url_path="history")]
+elif u.get("logged"):
+    pages = [P(page_report, title=t("report"), url_path="report", default=True),
+             P(page_myreports, title=t("my_reports"), url_path="myreports")]
+elif u.get("guest"):
+    pages = [P(page_report, title=t("report"), url_path="report", default=True),
+             P(page_track, title=t("track"), url_path="track")]
+else:
+    pages = [P(page_login, title=t("login"), url_path="login", default=True)]
+st.navigation(pages).run()
