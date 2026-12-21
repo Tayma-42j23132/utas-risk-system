@@ -10,9 +10,9 @@ import plotly.graph_objects as go
 # ============================================
 st.set_page_config(page_title="UTAS Risk Management", page_icon="🛡️", layout="wide")
 
-PRIMARY = "#d35400"          # برتقالي غامق
-SECONDARY = "#1a5276"        # أزرق غامق
-SECONDARY_DARK = "#0e3a57"   # أزرق أغمق (hover)
+PRIMARY = "#d35400"
+SECONDARY = "#1a5276"
+SECONDARY_DARK = "#0e3a57"
 BG = "#f3f6fb"
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +29,8 @@ if "logged" not in st.session_state:
 st.session_state.setdefault("_new_reports", [])
 st.session_state.setdefault("_status", {})
 st.session_state.setdefault("_replies", {})
+st.session_state.setdefault("place_sel", None)
+st.session_state.setdefault("map_ver", 0)
 
 # ============================================
 # 📚 قاموس الترجمة
@@ -74,7 +76,7 @@ T = {
     "emergency": {"en": "⚠️ If immediate danger (fire, gas, shock), call emergency FIRST. This is not an emergency line.", "ar": "⚠️ إذا كان هناك خطر فوري (حريق، غاز، صدمة) اتصل بالطوارئ أولاً."},
     "demo_banner": {"en": "DEMO DATA: sample data, not real incidents.", "ar": "بيانات تجريبية: ليست حوادث حقيقية."},
     "map_title": {"en": "Location on campus (optional)", "ar": "الموقع في الحرم (اختياري)"},
-    "map_help": {"en": "Click a numbered building on the map, or choose it from the list. You can skip this.", "ar": "اضغط على مبنى مرقّم في الخريطة أو اختره من القائمة. يمكنك تجاوز هذه الخطوة."},
+    "map_help": {"en": "Click a numbered building on the map, or choose it from the list. You can skip this.", "ar": "اضغط على مبنى مرقّم في الخريطة أو اختره من القائمة."},
     "map_list": {"en": "Or choose from the list", "ar": "أو اختر من القائمة"},
     "map_clear": {"en": "Clear selection", "ar": "مسح الاختيار"},
     "map_none": {"en": "Not specified", "ar": "غير محدد"},
@@ -145,7 +147,7 @@ RISK_TYPES = ["Electrical Hazard", "Chemical Hazard", "Fire Hazard",
               "Physical Hazard", "Poor Housekeeping", "Equipment Damage"]
 
 # ============================================
-# 🗺️ بيانات المباني (مطابقة للكود الأصلي)
+# 🗺️ بيانات المباني
 # ============================================
 PLACES = {
     1: ("Administration & Finance (Bldg. #1)", "الإدارة والمالية (مبنى #1)", [(450, 300)]),
@@ -163,7 +165,7 @@ PLACES = {
 PLACE_BY_EN = {v[0]: k for k, v in PLACES.items()}
 
 # ============================================
-# 🗺️ الخريطة التفاعلية (Plotly) - مثل الكود الأصلي
+# 🗺️ الخريطة التفاعلية
 # ============================================
 def _label(n):
     en, ar, _ = PLACES[n]
@@ -179,13 +181,11 @@ def _fig(selected=None, height=340):
         for x, y in pts:
             xs.append(x); ys.append(y); cd.append(n); txt.append(_label(n))
     fig = go.Figure()
-    # نقاط قابلة للنقر
     fig.add_trace(go.Scatter(x=xs, y=ys, mode="markers", customdata=cd, text=txt,
                              hovertemplate="%{text}<extra></extra>",
                              marker=dict(size=22, color="rgba(19,49,127,0.08)", line=dict(width=0)),
                              selected=dict(marker=dict(color="rgba(244,123,32,0.0)")),
                              unselected=dict(marker=dict(opacity=1)), showlegend=False))
-    # إبراز المبنى المختار
     if selected in PLACES:
         pts = PLACES[selected][2]
         fig.add_trace(go.Scatter(x=[p[0] for p in pts], y=[p[1] for p in pts], mode="markers", hoverinfo="skip",
@@ -200,27 +200,38 @@ def _fig(selected=None, height=340):
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     return fig
 
+def _on_map_select():
+    """عند النقر على مبنى في الخريطة"""
+    try:
+        key = f"campusmap{st.session_state.get('map_ver', 0)}"
+        sel = st.session_state.get(key)
+        if sel and "selection" in sel and sel["selection"].get("points"):
+            pts = sel["selection"]["points"]
+            if pts:
+                n = pts[-1].get("customdata")
+                n = n[0] if isinstance(n, (list, tuple)) else n
+                if n in PLACES:
+                    st.session_state["place_sel"] = int(n)
+                    st.session_state["map_ver"] = st.session_state.get("map_ver", 0) + 1
+                    st.rerun()
+    except Exception:
+        pass
+
 def campus_map_picker():
-    """رسم الخريطة التفاعلية + قائمة منسدلة"""
     st.markdown(f"**📍 {t('map_title')}**")
     st.caption(t("map_help"))
     
-    st.session_state.setdefault("place_sel", None)
-    st.session_state.setdefault("map_ver", 0)
+    sel = st.session_state.get("place_sel")
     
-    sel = st.session_state["place_sel"]
-    
-    # عرض الخريطة التفاعلية
     fig = _fig(sel)
     if fig:
         cfg = {"displayModeBar": False, "displaylogo": False, "scrollZoom": False}
-        chart = st.plotly_chart(fig, key=f"campusmap{st.session_state.get('map_ver', 0)}",
-                                on_select=lambda: _picked(), selection_mode="points",
-                                config=cfg, use_container_width=True)
+        st.plotly_chart(fig, key=f"campusmap{st.session_state.get('map_ver', 0)}",
+                        on_select=_on_map_select, selection_mode="points",
+                        config=cfg, use_container_width=True)
     else:
         st.info("🗺️ Place campus_map.png in assets/ folder")
     
-    # قائمة منسدلة
     c1, c2 = st.columns([3, 1], vertical_alignment="bottom")
     with c1:
         new_sel = st.selectbox(t("map_list"), [None] + list(PLACES.keys()),
@@ -237,24 +248,13 @@ def campus_map_picker():
             st.session_state["map_ver"] = st.session_state.get("map_ver", 0) + 1
             st.rerun()
     
-    # عرض اسم المبنى المختار
     if sel:
         st.success(f"📍 **{_label(sel)}**")
     
     return sel
 
-def _picked():
-    """معالجة النقر على الخريطة"""
-    try:
-        # الحصول على بيانات النقر من session_state
-        key = f"campusmap{st.session_state.get('map_ver', 0)}"
-        # في Streamlit، نستخدم on_select callback
-        pass
-    except:
-        pass
-
 # ============================================
-# 💄 CSS
+# 💄 CSS - مع تحسين لون اللغة
 # ============================================
 def css():
     rtl = st.session_state.lang == "ar"
@@ -278,18 +278,30 @@ def css():
  .brand {{font-size:2rem;font-weight:800;letter-spacing:1px;}}
  .brand-txt b {{font-size:1.05rem;}} .brand-txt span {{font-size:.8rem;opacity:.95;}}
 
+ /* ✅ تحسين لون Dropdown اللغة */
  .st-key-topbar [data-testid="stSelectbox"] label {{display:none;}}
  .st-key-topbar [data-baseweb="select"] > div {{
-   background:rgba(255,255,255,.2) !important;color:#fff !important;
-   border:1px solid rgba(255,255,255,.5) !important;border-radius:8px;min-height:38px;}}
- .st-key-topbar [data-baseweb="select"] span {{color:#fff !important;font-weight:700;}}
+   background:rgba(255,255,255,.25) !important;
+   color:#fff !important;
+   border:2px solid rgba(255,255,255,.6) !important;
+   border-radius:8px;min-height:38px;
+   font-weight:700 !important;
+   font-size:1rem !important;
+ }}
+ .st-key-topbar [data-baseweb="select"] span {{
+   color:#fff !important;
+   font-weight:700 !important;
+   font-size:1rem !important;
+ }}
  .st-key-topbar [data-baseweb="select"] svg {{fill:#fff !important;}}
  
+ /* ✅ لون خيارات القائمة أسود واضح */
  [data-baseweb="menu"] [data-baseweb="option"] {{
-   color:#000 !important;background:#fff !important;}}
+   color:#000 !important;background:#fff !important;
+   font-weight:600 !important;}}
  [data-baseweb="menu"] [data-baseweb="option"]:hover {{
    background:#f0f0f0 !important;}}
- [data-baseweb="menu"] span {{color:#000 !important;}}
+ [data-baseweb="menu"] span {{color:#000 !important;font-weight:600 !important;}}
 
  [data-testid="stSidebar"] {{background:{BG};border-{side}:1px solid #e3e9f5;
    top:4.4rem;height:calc(100vh - 4.4rem);}}
@@ -329,6 +341,20 @@ def css():
    font-weight:600;font-size:.85rem;}}
  .chip {{display:inline-block;padding:3px 14px;border-radius:14px;font-weight:600;
    font-size:.82rem;}}
+
+ /* ✅ أزرار الدور (Radio Buttons) */
+ .role-btn {{
+   display:block;width:100%;padding:12px;margin:8px 0;
+   background:white;border:2px solid #ddd;border-radius:8px;
+   cursor:pointer;font-weight:600;font-size:1rem;
+   transition:all .2s;text-align:center;
+ }}
+ .role-btn:hover {{
+   border-color:{PRIMARY};background:#fff5f0;
+ }}
+ .role-btn.selected {{
+   border-color:{PRIMARY};background:{PRIMARY};color:white;
+ }}
 </style>
 """
 st.markdown(css(), unsafe_allow_html=True)
@@ -353,7 +379,7 @@ def stepper(s):
         f'<div class="{"on" if i+1<=n else ""}"><i>{i+1}</i>{names[i]}</div>' for i in range(4)) + "</div>"
 
 # ============================================
-# 📊 البيانات - 20 تقرير (مطابقة للكود الأصلي)
+# 📊 البيانات - 20 تقرير
 # ============================================
 @st.cache_data
 def load_reports():
@@ -468,43 +494,80 @@ def kv(label, val):
     st.markdown(f'<div class="lbl">{label}</div><div class="val">{val}</div>', unsafe_allow_html=True)
 
 # ============================================
-# 🔐 تسجيل الدخول
+# 🔐 تسجيل الدخول - مع أزرار الدور
 # ============================================
 def page_login():
     topbar()
     c1, c2 = st.columns([1.1, 1], vertical_alignment="center")
+    
     with c1:
         if os.path.exists(LOGO_PATH):
             st.image(LOGO_PATH, use_container_width=True)
         else:
-            st.markdown(f"<h1 style='color:{PRIMARY}'>🏛️ {t('org')}</h1>", unsafe_allow_html=True)
+            st.markdown(f"""
+            <div style="background:white; border-radius:12px; padding:40px; text-align:center;
+                        box-shadow:0 4px 14px rgba(0,0,0,.08);">
+                <h2 style="color:{SECONDARY}; font-size:1.8rem;">🏛️ {t('org')}</h2>
+            </div>
+            """, unsafe_allow_html=True)
+    
     with c2:
         with st.container(border=True):
             st.subheader(t("login"))
-            with st.form("login", border=False):
-                un = st.text_input(t("username"))
-                pw = st.text_input(t("password"), type="password")
-                role = st.selectbox(t("role"), ["user", "admin", "responsible"],
-                                    format_func=lambda x: {"user": t("role_user"), "admin": t("role_admin"), "responsible": t("role_resp")}[x])
+            
+            with st.form("login_form", border=False):
+                un = st.text_input(t("username"), key="login_un")
+                pw = st.text_input(t("password"), type="password", key="login_pw")
+                
+                # ⭐ اختيار الدور كـ Radio Buttons (أزرار)
+                st.markdown(f"**{t('role')}:**")
+                role = st.radio(
+                    "",
+                    ["user", "admin", "responsible"],
+                    format_func=lambda x: {
+                        "user": f"👤 {t('role_user')}",
+                        "admin": f"👨‍💼 {t('role_admin')}",
+                        "responsible": f"🔧 {t('role_resp')}"
+                    }[x],
+                    horizontal=True,
+                    key="login_role",
+                    label_visibility="collapsed"
+                )
+                
                 go = st.form_submit_button(t("login_btn"), type="primary", use_container_width=True)
+            
             if go:
-                if un in USERS_DB and USERS_DB[un]["password"] == pw:
-                    if USERS_DB[un]["role"] != role:
-                        st.error(f"⚠️ Role mismatch. '{un}' is a {t('role_' + USERS_DB[un]['role'])}")
-                    else:
-                        st.session_state.logged = True
-                        st.session_state.user = un
-                        st.session_state.role = role
-                        st.session_state.name = USERS_DB[un]["name"]
-                        st.session_state.dept = USERS_DB[un].get("dept", "")
-                        st.rerun()
-                else:
+                if un not in USERS_DB or USERS_DB[un]["password"] != pw:
                     st.error("⚠️ Invalid username or password")
+                elif USERS_DB[un]["role"] != role:
+                    real_role_name = {
+                        "user": t("role_user"),
+                        "admin": t("role_admin"),
+                        "responsible": t("role_resp")
+                    }[USERS_DB[un]["role"]]
+                    selected_role_name = {
+                        "user": t("role_user"),
+                        "admin": t("role_admin"),
+                        "responsible": t("role_resp")
+                    }[role]
+                    st.error(f"⚠️ Role mismatch! User '{un}' is a **{real_role_name}**, not **{selected_role_name}**.")
+                else:
+                    st.session_state.logged = True
+                    st.session_state.user = un
+                    st.session_state.role = role
+                    st.session_state.name = USERS_DB[un]["name"]
+                    st.session_state.dept = USERS_DB[un].get("dept", "")
+                    st.rerun()
+            
+            st.markdown("<br>", unsafe_allow_html=True)
             if st.button(t("forgot"), type="tertiary"):
                 st.info(t("forgot_msg"))
+            
+            st.markdown("<br>", unsafe_allow_html=True)
             if st.button(t("visitor_btn"), use_container_width=True):
                 st.session_state["guest"] = True
                 st.rerun()
+    
     st.caption(t("demo"))
     demo_banner()
 
@@ -517,7 +580,6 @@ def page_report():
     left, right = st.columns([3, 1])
     with left, st.container(border=True):
         st.markdown(f'<div class="alert">{t("emergency")}</div>', unsafe_allow_html=True)
-        # 🗺️ الخريطة التفاعلية
         building_num = campus_map_picker()
         building = PLACES[building_num][0] if building_num else "Not specified"
         
@@ -554,17 +616,19 @@ def page_report():
                 st.error(t("need_fields"))
                 return
             code = f"RPT-2026-{len(st.session_state['_new_reports']) + 100:04d}"
+            reporter = st.session_state.get("name", "Visitor")
             st.session_state["_new_reports"].append({
                 "ID": code, "Title": title.strip(),
                 "Risk Type": rtype if rtype else "Physical Hazard",
                 "Location": building if building != "Not specified" else (room or "Not specified"),
-                "Reported By": st.session_state.get("name", "Visitor"),
+                "Reported By": reporter,
                 "Date": day.strftime("%d %b %Y"), "Status": "New"})
             st.success(f"{t('success')} **{code}**")
     with right, st.container(border=True):
         st.subheader(t("my_reports"))
         df = get_all_reports()
-        mine = df.tail(5)
+        reporter = st.session_state.get("name", "Visitor")
+        mine = df[df["Reported By"] == reporter].tail(5)
         if len(mine) == 0:
             st.info(t("no_reports"))
         else:
@@ -574,7 +638,7 @@ def page_report():
     demo_banner()
 
 # ============================================
-# 📋 تقاريري (User)
+# 📋 تقاريري (User - يرى تقاريره فقط)
 # ============================================
 def page_myreports():
     topbar()
@@ -614,7 +678,7 @@ def page_track():
         st.write(v(row.get("Risk Type", "")))
 
 # ============================================
-# 📋 التقارير (Admin)
+# 📋 التقارير (Admin - يرى كل التقارير)
 # ============================================
 def page_reports():
     topbar()
